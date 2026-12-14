@@ -4,6 +4,18 @@ Toutes les évolutions notables de MIAM sont documentées dans ce fichier.
 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.3.2] - 2026-12-14
+
+### Sécurité
+
+- **Dépendances de production (`npm audit fix`)** : `body-parser` 2.3.0 -> 2.4.0 (déni de service par octets en trop après un corps de requête compressé, gravité haute, GHSA-27r3-jxmh-p828) et `qs` 6.16.0 -> 6.17.2 (déni de service de `qs.stringify`, gravité moyenne, GHSA-6pq8-jhm2-2vcw), tous deux tirés par `express`. `npm audit --omit=dev` ne signale plus aucune vulnérabilité ;
+- mises à jour de correctifs de dépendances transitives : `undici` 8.11.2 -> 8.14.1, `fast-uri` 3.1.8 -> 3.1.9, `css-what` 8.0.0 -> 8.1.0 (`package-lock.json` seulement, `package.json` inchangé) ;
+- reste, hors production : 2 alertes sur les outils de développement (`vite` et `@angular/build`, serveur de développement), non distribués avec l'application.
+
+### Vérifié
+
+- Analyse SonarQube de la 1.3.1 : barrière qualité OK, 0 vulnérabilité, 0 point sensible, 0 bug, 0 mauvaise pratique ; notes de sécurité, fiabilité et maintenabilité à A.
+
 ## [1.3.1] - 2026-11-16
 
 ### Sécurité
