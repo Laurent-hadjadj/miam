@@ -12,7 +12,7 @@
 
 | Périmètre | Lignes | Branches | Fonctions | Instructions |
 | --- | ---: | ---: | ---: | ---: |
-| Application Angular | **96,58 %** | 91,38 % | 90,27 % | 95,16 % |
+| Application Angular | **96,61 %** | 91,49 % | 90,30 % | 95,21 % |
 | BFF (`server/`) | **98,54 %** | 91,65 % | 97,44 % | — |
 
 > [!NOTE]
