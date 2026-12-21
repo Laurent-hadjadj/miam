@@ -63,7 +63,7 @@ Le script interroge en **lecture seule** les points d'accès utiles à MIAM (lis
 
 Ces relevés servent à fixer le contrat du module (noms de champs, pagination, format des dates) et à écrire le serveur factice des tests. Ils contiennent des données de test : ne pas les publier.
 
-## 5️⃣bis Interroger un PoC distant
+## 5️⃣bis Interroger un serveur distant
 
 Les scripts lisent `privacyidea/.env` par défaut. Pour un autre serveur, copier `privacyidea/autre.env.example` en `privacyidea/autre.env` (ignoré par git), le renseigner, puis :
 
@@ -79,8 +79,10 @@ node privacyidea/verifier-autre.cjs                  # vérifie filtres, tri, pa
 Les actions de MIAM sur un jeton (désactiver, activer, remettre à zéro, retirer l'assignation, supprimer) se testent **sur l'instance locale uniquement** : ses jetons sont fictifs et `amorcer.sh` les recrée à volonté. Il ne faut jamais les essayer sur un autre serveur ou sur le serveur de production.
 
 1. Démarrer l'instance locale (section 3) et l'amorcer (section 4).
-2. Dans le `.env` de la racine, pointer MIAM vers elle : `PRIVACYIDEA_BASE_URL=http://127.0.0.1:8080`, le compte `admin` de `privacyidea/.env`, et le realm `miam-test`. Aucune politique d'administration n'existe sur l'instance locale : le compte a tous les droits.
+2. Dans le `.env` de la racine, pointer MIAM vers elle : `PRIVACYIDEA_BASE_URL=http://127.0.0.1:8080` (ou le port de `PI_HTTP_PORT` : sous Windows le 8080 est parfois occupé par un service système, `18080` convient alors), le compte `admin` de `privacyidea/.env`, et le realm `miam-test`. Aucune politique d'administration n'existe sur l'instance locale : le compte a tous les droits.
 3. Se connecter à MIAM avec un profil administrateur, ouvrir `/privacyidea/tokens`, essayer chaque action, puis contrôler le résultat dans l'interface de privacyIDEA et dans le journal MIAM (colonne « Service »).
+
+Ces parcours sont aussi rejoués automatiquement par `npm run e2e:stack` ([Tests e2e](test-e2e.md)).
 
 ### Sans Docker : serveur factice
 

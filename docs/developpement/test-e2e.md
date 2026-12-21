@@ -57,6 +57,24 @@ npm run e2e:rapport                  # ouvre le rapport HTML (playwright-report/
 - la confirmation d'une action destructrice est une boîte Material (`alertdialog`), pas un `confirm()` natif : utiliser `confirmDialog(page)` après le clic ;
 - les cookies de thème se posent par `page.context().addCookies([...])` avant `goto`.
 
+## 4️⃣bis Tests sur l'environnement réel (`e2e-stack/`)
+
+En plus des tests simulés ci-dessus, `e2e-stack/` rejoue des parcours **sans aucune simulation** : vrai CAS 7.3.9 (mot de passe + code TOTP calculé par le test), vrai MongoDB, vrai BFF et, pour le module privacyIDEA, une vraie instance de test dont l'état est relu **directement** après chaque action.
+
+| Fichier | Parcours |
+| --- | --- |
+| `parcours.spec.ts` | Connexion avec MFA pour l'administrateur et la consultation, refus d'un compte inconnu, suppression d'un compte TOTP avec confirmation puis inscription au journal |
+| `privacyidea.spec.ts` | Synthèse à deux modules, liste / recherche / tri des jetons, défis, journal d'audit, désactivation et activation, remise à zéro des échecs, retrait d'assignation, suppression, profil consultation sans action, journal de MIAM avec la colonne Service |
+
+```bash
+npm run e2e:stack
+```
+
+Prérequis : l'environnement de [Environnement de test complet](environnement-test-docker.md) démarré et amorcé (`amorcer-totp.sh`), et, pour `privacyidea.spec.ts`, MIAM lancé avec `MIAM_MODULES=cas,privacyidea` face à l'instance de [Instance privacyIDEA de test](privacyidea-local.md). Les tests privacyIDEA **sautent d'eux-mêmes** si le module n'est pas déployé ou si l'instance ne répond pas. Ils ne créent et ne suppriment que des jetons dont la série commence par `E2E-`.
+
+> [!NOTE]
+> Exécution en **série** (un seul worker) : CAS refuse qu'un même code TOTP serve deux fois dans la même tranche de 30 secondes. La suite n'est **pas** lancée par `npm test` ni par `npm run e2e`, qui restent autonomes.
+
 ## 5️⃣ Limites
 
 > [!WARNING]

@@ -4,7 +4,7 @@ Toutes les évolutions notables de MIAM sont documentées dans ce fichier.
 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
-## [Non publié] - 2.0.0 (branche feature/2.0.0)
+## [2.0.0] - 2026-12-21
 
 ### Ajouté
 
@@ -18,6 +18,8 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 ### Modifié
 
 - Pages privacyIDEA : barre de recherche sans libellé tronqué et alignée sur le filtre voisin (le champ ne réserve plus de zone d'aide sous lui, ce qui profite aussi à la page CAS), en-têtes de tableau alignés sur les cellules, onglets regroupés à gauche.
+- Environnement de test complet en Docker (`docker/environnement-test/`) : MongoDB, CAS 7.3.9 (votre `cas.war` monté, jamais commité) et MIAM, avec les fichiers prêts à l'emploi (fichier de service, `application.yml` CAS, déclencheur MFA, variables de MIAM) et deux comptes fictifs (`sophie.petit-coeur` administrateur, `marc.lecoq` consultation) dont le TOTP est amorcé par script ; privacyIDEA en option. Liste des modules CAS requis documentée ; parcours de connexion vérifié pour les deux profils.
+- Compatibilité CAS : MIAM est vérifiée avec Apereo CAS 6.6.15.2 et 7.3.9.
 - Boîtes de dialogue (confirmations comprises) : coins à 8 px au lieu de 28 px, par le réglage `mat.dialog-overrides` de `src/styles.scss`, en cohérence avec les boutons carrés.
 - Pages CAS (comptes TOTP, appareils, sessions SSO, détail d'un utilisateur) : les gros boutons « Afficher » / « Supprimer » / « Révoquer » deviennent des **icônes avec infobulle**, comme sur privacyIDEA, dans des emplacements de largeur fixe (style commun `.action-slots` dans `styles.scss`) ; le nom accessible (`aria-label`) est inchangé, la suppression est en rouge. La boîte de confirmation garde son bouton rouge avec libellé.
 - Actions des jetons privacyIDEA : quatre emplacements fixes (activer ou désactiver, remise à zéro, retrait d'assignation, suppression), une action indisponible laisse son emplacement vide pour que chaque icône garde sa place ; infobulles accessibles au clavier ; suppression en rouge.
@@ -33,7 +35,8 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 - **Journal MIAM** : colonne `source` (cas, privacyidea) et colonne « Service » dans la page Journal ; cinq nouveaux motifs (`PI_*`), affichés dans les tuiles seulement si le module privacyIDEA est déployé. Une base d'avant la 2.0.0 est migrée au démarrage (ses entrées deviennent `cas`).
 - Outil : `npm run privacyidea:factice` (serveur privacyIDEA factice sur 127.0.0.1:8080, mêmes jetons fictifs que les tests) pour essayer l'interface sans Docker.
 - Client privacyIDEA du BFF : `post` et `delete` (un 401 est rejoué une fois : la requête n'avait pas été exécutée).
-- Tests : 187 unitaires (+58), 94 BFF (+40), 74 e2e (+14).
+- Tests : 188 unitaires (+59), 94 BFF (+40), 74 e2e simulés (+14), et 13 tests e2e sur l'environnement réel (`npm run e2e:stack`, hors CI) : connexion CAS avec TOTP, profils administrateur et consultation, suppression d'un compte TOTP, puis pour privacyIDEA la synthèse, les jetons, les défis, le journal d'audit et les cinq actions d'écriture relues directement dans privacyIDEA.
+- Interface : le bouton « Utilisateurs » de la barre d'outils devient « CAS » (nom accessible « CAS : gestion des utilisateurs »), et les onglets des pages privacyIDEA passent au-dessus du tableau, comme sur la page CAS.
 
 ## [1.3.2] - 2026-12-14
 

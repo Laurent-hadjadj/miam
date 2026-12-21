@@ -4,7 +4,7 @@
 
 | Suite | Fichiers | Tests | Outil | Nature |
 | --- | ---: | ---: | --- | --- |
-| Application Angular (`src/**/*.spec.ts`) | 30 | **187** | Vitest 5 + `TestBed` (jsdom) | Services, garde, composants |
+| Application Angular (`src/**/*.spec.ts`) | 30 | **188** | Vitest 5 + `TestBed` (jsdom) | Services, garde, composants |
 | Module BFF (`server/test/*.test.js`) | 8 | **94** | `node:test` (intégré à Node) | Routes, session, relais, journal, configuration, point de santé |
 | Bout en bout (`e2e/`) | 11 | **74** | Playwright | Voir [Tests e2e](test-e2e.md) |
 

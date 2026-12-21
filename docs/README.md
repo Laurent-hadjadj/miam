@@ -11,6 +11,7 @@ Documentation technique et fonctionnelle de **MIAM — MFA Incident Access Manag
 | 🏗️ Architecture | [Architecture 2.0.0](architecture/architecture-2.0.0.md) | Modules CAS / privacyIDEA, navigation, plan de livraison (en conception) |
 | 🛠️ Développement | [Pour bien démarrer](developpement/pour-bien-demarrer.md) | Prérequis, démarrage local, scripts, conventions |
 | 🛠️ Développement | [Instance privacyIDEA de test](developpement/privacyidea-local.md) | Docker, amorçage, relevé des réponses de l'API |
+| 🛠️ Développement | [Environnement de test complet](developpement/environnement-test-docker.md) | CAS 7.3.9, MongoDB et MIAM en une commande Docker |
 | 🛠️ Développement | [Tests unitaires](developpement/test-unitaire.md) | Vitest, couverture, tests du module BFF |
 | 🛠️ Développement | [Tests e2e](developpement/test-e2e.md) | Playwright, simulation réseau, écrire un test |
 | 🛠️ Développement | [Sécurité](developpement/securite.md) | Modèle de menace, durcissements, scan ZAP |
