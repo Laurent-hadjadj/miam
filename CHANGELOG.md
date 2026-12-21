@@ -8,9 +8,9 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Ajouté
 
-- **Préparation du module privacyIDEA CE** (en conception) : instance de test locale (`privacyidea/docker-compose.yml`, `.env.example`), scripts d'amorçage (`privacyidea/amorcer.sh`) et de relevé des réponses réelles de l'API (`privacyidea/releve-api.sh`).
+- **Module privacyIDEA CE** : instance de test locale (`privacyidea/docker-compose.yml`, `.env.example`), scripts d'amorçage (`privacyidea/amorcer.sh`) et de relevé des réponses réelles de l'API (`privacyidea/releve-api.sh`).
 - **Modules (`MIAM_MODULES`)** : `cas` (défaut, comportement de la 1.x) ou `cas,privacyidea`. CAS est obligatoire ; un module inconnu, une liste sans `cas` ou privacyIDEA sans son compte de service (`PRIVACYIDEA_BASE_URL`, `_USERNAME`, `_PASSWORD`, `_REALM`) refusent le démarrage. `/env.js` expose la liste des noms, jamais de secret.
-- **Page de synthèse** (`/synthese`, plusieurs modules seulement) : une carte par module, compteurs CAS (comptes TOTP, appareils, sessions) chargés indépendamment, la carte privacyIDEA est un emplacement. Avec CAS seul, la route renvoie vers la gestion CAS.
+- **Page de synthèse** (`/synthese`, plusieurs modules seulement) : une carte par module, compteurs CAS (comptes TOTP, appareils, sessions) chargés indépendamment, et compteurs privacyIDEA (jetons, désactivés, non assignés). Avec CAS seul, la route renvoie vers la gestion CAS.
 - Documentation : [Intégration privacyIDEA](docs/architecture/integration-privacyidea.md), [Architecture 2.0.0](docs/architecture/architecture-2.0.0.md) et [Instance privacyIDEA de test](docs/developpement/privacyidea-local.md).
 
 - **privacyIDEA en lecture seule** (module `privacyidea`) : routes `/bff/privacyidea/{summary,tokens,challenges,audit}` (`server/modules/privacyidea.js`), pages `/privacyidea/tokens`, `/privacyidea/challenges` et `/privacyidea/audit` (pagination, tri et recherche côté serveur, filtres de statut et de résultat), et carte de synthèse avec ses compteurs. Le BFF s'authentifie avec le compte de service (JWT gardé en mémoire, renouvelé avant expiration ou après un 401), n'émet que des `GET`, filtre chaque réponse par liste blanche (ni graine, ni adresse IP, ni données de défi) et valide les paramètres. Serveur privacyIDEA factice pour les tests (`server/test/fake-privacyidea.js`).
