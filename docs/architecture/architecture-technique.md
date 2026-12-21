@@ -6,7 +6,7 @@ MIAM comporte deux modules livrées ensemble dans un seul conteneur :
 
 | Brique | Technologie | Rôle |
 | --- | --- | --- |
-| **Application** | Angular 22, Angular Material 22 (M3), signaux, composants *standalone* | Interface de l'agent |
+| **Application** | Angular 22, Angular Material 22 (M3), signaux, composants *standalone* | Interface de l'utilisateur |
 | **BFF** (*Backend For Frontend*) | Node.js ≥ 24 (min. 24.22.0 LTS), Express 5, `express-session`, `node:sqlite` | Sert l'application, valide les tickets CAS, relaie vers actuator, tient le journal d'activité |
 
 > [!NOTE]
@@ -14,7 +14,7 @@ MIAM comporte deux modules livrées ensemble dans un seul conteneur :
 
 ```mermaid
 flowchart LR
-    Agent([Agent]) --> Nav[Navigateur<br/>Angular]
+    Utilisateur([Utilisateur]) --> Nav[Navigateur<br/>Angular]
     Nav -- "/login, /logout" --> CAS[(CAS + MFA)]
     Nav -- "/bff/*, /api/*" --> BFF[BFF Node/Express]
     BFF -- "serviceValidate" --> CAS
@@ -35,14 +35,14 @@ Une première version appelait l'API Actuator directement depuis le navigateur, 
 
 ```mermaid
 sequenceDiagram
-    actor Agent
+    actor Utilisateur
     participant Nav as Navigateur (Angular)
     participant BFF
     participant CAS as CAS (+ MFA TOTP)
 
-    Agent->>Nav: clique « Se connecter »
+    Utilisateur->>Nav: clique « Se connecter »
     Nav->>CAS: redirection /login?service=<origine>/
-    CAS->>Agent: identifiants + code TOTP
+    CAS->>Utilisateur: identifiants + code TOTP
     CAS-->>Nav: 302 /?ticket=ST-...
     Nav->>BFF: POST /bff/session {ticket, service}
     BFF->>CAS: GET /p3/serviceValidate
@@ -116,10 +116,10 @@ Une même image sert tous les environnements, seules les variables d'environneme
 | --- | --- | --- |
 | `GET /env.js` | non | Configuration publique |
 | `GET /api/public/healthcheck/status` | non | Point de santé (journal SQLite + CAS), 200 / 503 / 429 — voir [Déploiement](../exploitation/deploiement.md) |
-| `POST {prefixUrl}/bff/session` | non | Valide le ticket auprès du serveur CAS, lit les groupes (`memberOf`), déduit le profil et ouvre la session ; **403** si l'agent n'est dans aucun groupe |
-| `GET /bff/session` | session | Identité et profil de l'agent (401 sinon) |
+| `POST {prefixUrl}/bff/session` | non | Valide le ticket auprès du serveur CAS, lit les groupes (`memberOf`), déduit le profil et ouvre la session ; **403** si l'utilisateur n'est dans aucun groupe |
+| `GET /bff/session` | session | Identité et profil de l'utilisateur (401 sinon) |
 | `POST {prefixUrl}/bff/logout` | — | Détruit la session |
-| `GET {prefixUrl}/bff/audit-log` | session (admin ou consultation) | 2 000 dernières entrées du journal : horodatage, agent, action, compte concerné (le champ `detail` n'est jamais renvoyé) |
+| `GET {prefixUrl}/bff/audit-log` | session (admin ou consultation) | 2 000 dernières entrées du journal : horodatage, utilisateur, action, compte concerné (le champ `detail` n'est jamais renvoyé) |
 | `GET /api/*` | session | Relais de lecture vers l'API Actuator du serveur CAS |
 | `DELETE /api/*` | session **admin** | Relais de suppression (403 pour la consultation, rien n'est envoyé à CAS) |
 | `POST`/`PUT`/`PATCH /api/*` | session | **405** : seules la lecture et la suppression sont relayées (l'import de comptes TOTP, par exemple, n'est pas exposé) |
@@ -130,7 +130,7 @@ Une même image sert tous les environnements, seules les variables d'environneme
 Cookie `totp-admin-session`, `httpOnly`, `SameSite=Lax`, `Secure` si `COOKIE_SECURE=true`, durée 8 h (alignée sur la durée de vie du TGT CAS : la session du module BFF ne doit pas survivre au ticket qu'elle représente).
 
 > [!CAUTION]
-> Stockage des sessions **en mémoire** : suffisant pour une instance unique, mais un redémarrage du module BFF déconnecte les agents.
+> Stockage des sessions **en mémoire** : suffisant pour une instance unique, mais un redémarrage du module BFF déconnecte les utilisateurs.
 
 _
 > [!NOTE]
@@ -151,7 +151,7 @@ Une action n'est journalisée que si l'API Actuator répond par un succès (2xx)
 | Colonne | Contenu |
 | --- | --- |
 | `timestamp` | Date ISO 8601 (UTC) |
-| `actor` | Identifiant CAS de l'agent (celui de la session) |
+| `actor` | Identifiant CAS de l'utilisateur (celui de la session) |
 | `action` | `DELETE_TOTP_ACCOUNT`, `REVOKE_TRUSTED_DEVICE` ou `REVOKE_SSO_SESSION` |
 | `target` | Login du compte concerné |
 | `target_display` | Non utilisé (toujours `NULL`) |

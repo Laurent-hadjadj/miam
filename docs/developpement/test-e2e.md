@@ -5,7 +5,7 @@ Suite [Playwright](https://playwright.dev/) : **59 tests** dans 9 fichiers, qui 
 ## 1️⃣ Principe : un backend entièrement simulé
 
 > [!NOTE]
-> Le contexte du CAS (`/sso`, `/cas`, `/user` ou aucun) dépend de son `application.yml`. Il n'est écrit qu'à un endroit, `CAS_BASE_URL` : voir [Configuration](../exploitation/configuration.md).
+> Le contexte du serveur CAS (`/sso`, `/cas`, `/user` ou aucun) dépend de son `application.yml`. Il n'est écrit qu'à un endroit, `CAS_BASE_URL` : voir [Configuration](../exploitation/configuration.md).
 
 Aucun serveur CAS, MongoDB ni le module BFF réel n'est nécessaire. Tous les appels `/bff/*`, `/api/*` et `{CAS_BASE_URL}/*` sont interceptés (`page.route`) par les fonctions de `e2e/fixtures.ts` : la suite tourne partout, intégration continue comprise.
 
@@ -22,12 +22,14 @@ Aucun serveur CAS, MongoDB ni le module BFF réel n'est nécessaire. Tous les ap
 | Fichier | Tests | Parcours |
 | --- | ---: | --- |
 | `home.spec.ts` | 5 | Accueil anonyme, redirection vers CAS avec le bon `service`, ticket valide → gestion, ticket invalide → message, accès direct protégé → accueil |
+| `privacyidea.spec.ts` | 7 | Module privacyIDEA (BFF simulé) : non déployé = renvoi vers CAS, carte de synthèse, jetons (statut, recherche, pagination), défis, actions d'écriture de l'administrateur (confirmation puis appel du BFF, absentes en consultation), journal d'audit, panne = alerte sans casser le reste |
+| `modules.spec.ts` | 5 | Modules déployés : CAS seul (arrivée sur la gestion CAS, `/synthese` renvoyée, adresses 1.x redirigées vers `/cas/...`), CAS + privacyIDEA (synthèse et cartes) |
 | `logout.spec.ts` | 2 | Déconnexion → `/logout?service=…/deconnexion`, page « Déconnexion réussie » |
 | `user-list.spec.ts` | 6 | Pagination, filtre, suppression en cascade (appareils puis compte), **suppression de son propre compte → déconnexion**, compteurs et pastille, lien vers le journal |
 | `user-details.spec.ts` | 4 | Détail formaté, pastille grise sans session, cascade, suppression de son propre compte |
-| `journal.spec.ts` | 3 | Double filtre agent / compte, filtre cible seul, clic vers le détail |
-| `accessibility.spec.ts` | 19 | **axe-core (WCAG 2 A/AA + bonnes pratiques, contraste inclus)** sur accueil, déconnexion, gestion (3 onglets), détail, journal et boîte de confirmation, dans les deux thèmes ; clavier (focus de la boîte, Échap, lien d'évitement, `aria-current`), zone `<output>`, titres et `h1` |
-| `habilitations.spec.ts` | 8 | Profil consultation (aucun bouton destructif, lien et page Journal accessibles), profil admin, agent hors groupe (message dédié), **page `/informations`** (en-tête avant connexion, barre d'outils après, mobile : cible 44 px et pas de débordement), bouton de déconnexion visible à 375 px |
+| `journal.spec.ts` | 3 | Double filtre utilisateur / compte, filtre cible seul, clic vers le détail |
+| `accessibility.spec.ts` | 20 | **axe-core (WCAG 2 A/AA + bonnes pratiques, contraste inclus)** sur accueil, déconnexion, gestion (3 onglets), détail, journal, synthèse et pages privacyIDEA, et boîte de confirmation, dans les deux thèmes ; clavier (focus de la boîte, Échap, lien d'évitement, `aria-current`), zone `<output>`, titres et `h1` |
+| `habilitations.spec.ts` | 8 | Profil consultation (aucun bouton destructif, lien et page Journal accessibles), profil admin, utilisateur hors groupe (message dédié), **page `/informations`** (en-tête avant connexion, barre d'outils après, mobile : cible 44 px et pas de débordement), bouton de déconnexion visible à 375 px |
 | `confidentialite.spec.ts` | 2 | **Aucune requête vers un tiers** (toute requête hors de l'origine de l'application échoue le test) ; Roboto et Material Icons réellement chargées, icônes rendues en glyphes |
 | `theme.spec.ts` | 8 | Thème par défaut et bascule (cookie, rechargement), mobile / tablette / « medium », bascule une fois connecté, **contraste WCAG ≥ 4,5:1 du bouton principal dans les deux thèmes** |
 

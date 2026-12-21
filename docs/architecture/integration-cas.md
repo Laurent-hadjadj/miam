@@ -9,7 +9,7 @@ _
 > **Deux éléments côté serveur CAS sont bloquants : sans eux, MIAM ne fonctionne pas.**
 
 1. **Le fichier de service** [`cas/services/MIAM-999.json`](../../cas/services/MIAM-999.json) doit être déployé dans sur le serveur CAS (dossier service). Il autorise MIAM à s'authentifier via CAS, **impose le MFA** (`multifactorAuthenticationPolicy` : `mfa-gauth`, `forceExecution`, `failureMode: CLOSED`) et **fournit libère l'attribut `memberOf`**. Sans lui : l'application est refusée par le serveur CAS, ou connexion sans code TOTP ;
-2. **L'attribut `memberOf` le serveur CAS** (`cas.authn.ldap[0].principal-attribute-list` contient `MemberOf:memberOf`) **puis validé** vers le service (point 1). Sans lui, aucun agent n'obtient de profil : **tout le monde est refusé** (« Accès refusé »).
+2. **L'attribut `memberOf` le serveur CAS** (`cas.authn.ldap[0].principal-attribute-list` contient `MemberOf:memberOf`) **puis validé** vers le service (point 1). Sans lui, aucun utilisateur n'obtient de profil : **tout le monde est refusé** (« Accès refusé »).
 
 > [!CAUTION]
 > `memberOf:memberOf` est un attribut standard de l'annuaire AD, pour fonctionner avec un annuaire openLDAP un attribut similaire ajouté.
@@ -64,10 +64,10 @@ _
 | --- | --- |
 | `serviceId` | Doit couvrir l'origine publique de MIAM (en développement : `http://localhost:4200`) |
 | `forceExecution: true` | Le MFA est exécuté même si le serveur CAS n'en voit pas l'utilité (session SSO ouverte sans MFA, déclencheur global muet) |
-| `bypassTrustedDeviceEnabled: true` | **Ignore les appareils de confiance** : le code TOTP est redemandé à chaque connexion, même depuis un navigateur déjà « mémorisé ». Sans lui, un appareil de confiance valide dispense du code malgré `forceExecution` (vérifié version CAS 6.6.15 et 7.x). L'agent administre les accès des autres : le code doit être exigé à chaque fois |
+| `bypassTrustedDeviceEnabled: true` | **Ignore les appareils de confiance** : le code TOTP est redemandé à chaque connexion, même depuis un navigateur déjà « mémorisé ». Sans lui, un appareil de confiance valide dispense du code malgré `forceExecution` (vérifié version CAS 6.6.15 et 7.x). L'utilisateur administre les accès des autres : le code doit être exigé à chaque fois |
 | `failureMode: CLOSED` | Si le MFA est indisponible, l'accès est refusé (jamais contourné) |
 | `logoutType: NONE` | MIAM ferme elle-même sa session au module BFF avant de rediriger vers le serveur CAS |
-| `attributeReleasePolicy` | Vérifie **uniquement** `memberOf` (groupes de l'annuaire) : MIAM en déduit le profil de l'agent, voir la section 6 |
+| `attributeReleasePolicy` | Vérifie **uniquement** `memberOf` (groupes de l'annuaire) : MIAM en déduit le profil de l'utilisateur, voir la section 6 |
 
 ## 2️⃣ Propriétés CAS
 
@@ -75,7 +75,7 @@ _
 # Déconnexion : suivre le paramètre ?service= de /logout (sinon CAS l'ignore et affiche sa propre page)
 cas.logout.follow-service-redirects: true
 
-# Lecture des groupes de l'annuaire : BLOQUANT, MIAM en déduit le profil de l'agent.
+# Lecture des groupes de l'annuaire : BLOQUANT, MIAM en déduit le profil de l'utilisateur.
 # `MemberOf:memberOf` doit figurer dans la liste (les autres attributs sont ceux de votre configuration).
 cas.authn.ldap[0].principal-attribute-list: sn:nom,givenName:prenom,mail,MemberOf:memberOf
 
@@ -116,7 +116,7 @@ Quand un utilisateur s'est connecté (mot de passe + code TOTP), le serveur CAS 
 
 Conséquence : supprimer le compte TOTP ou les appareils de confiance retire le moyen de *passer* le MFA, mais **n'annule pas** une session déjà ouverte. L'utilisateur peut donc rester connecté avec son ancien statut (jusqu'à l'expiration du TGT) et ne pas voir l'enrôlement qu'on attend de lui.
 
-Pour le débloquer, il faut aussi **révoquer sa session SSO** : à la reconnexion suivante, CAS rejoue le parcours complet. C'est pourquoi MIAM propose la révocation des sessions, et pourquoi le parcours de réinitialisation conseille de la faire (voir [Parcours de l'agent](../utilisation/parcours-agent.md)).
+Pour le débloquer, il faut aussi **révoquer sa session SSO** : à la reconnexion suivante, CAS rejoue le parcours complet. C'est pourquoi MIAM propose la révocation des sessions, et pourquoi le parcours de réinitialisation conseille de la faire (voir [Parcours de l’utilisateur](../utilisation/parcours-agent.md)).
 
 La durée de la session du module BFF (8 h) est alignée sur `cas.ticket.tgt.primary.max-time-to-live-in-seconds`.
 
@@ -140,7 +140,7 @@ Aucune propriété CAS ne lève ces deux protections sans code Java dédié (non
 
 ## 6️⃣ Habilitations : groupes de l'annuaire
 
-MIAM ne tient **aucune table d'habilitations** : le profil de l'agent est déduit des groupes de l'annuaire (AD) que le serveur CAS fourni dans la réponse de validation du ticket (`/p3/serviceValidate`, l'attribut `memberOf`). La population admise est donc restreinte **dès l'entrée** et se gère là où elle l'est déjà : dans l'annuaire, avec son propre cycle de vie (arrivées, départs, revues d'habilitations).
+MIAM ne tient **aucune table d'habilitations** : le profil de l'utilisateur est déduit des groupes de l'annuaire (AD) que le serveur CAS fourni dans la réponse de validation du ticket (`/p3/serviceValidate`, l'attribut `memberOf`). La population admise est donc restreinte **dès l'entrée** et se gère là où elle l'est déjà : dans l'annuaire, avec son propre cycle de vie (arrivées, départs, revues d'habilitations).
 
 ```xml
 <cas:authenticationSuccess>
@@ -152,7 +152,7 @@ MIAM ne tient **aucune table d'habilitations** : le profil de l'agent est dédui
 </cas:authenticationSuccess>
 ```
 
-| Groupe de l'agent | Profil | Droits |
+| Groupe de l'utilisateur | Profil | Droits |
 | --- | --- | --- |
 | Dans `ROLE_ADMIN_GROUPS` | **admin** | Lecture, suppression de comptes TOTP, révocation d'appareils et de sessions, consultation du journal d'activité |
 | Dans `ROLE_CONSULT_GROUPS` (et pas admin) | **consultation** | Lecture seule : ni suppression, ni révocation ; consultation du journal d'activité autorisée |
@@ -171,7 +171,7 @@ Les noms de groupes se configurent par leur **nom court** (le `CN`), sans casse 
 
 _
 > [!TIP]
-> Le droit est appliqué **côté serveur** : un profil consultation reçoit `403` sur toute suppression, même s'il appelle l'API à la main. Le journal est lisible par les deux profils : il ne contient que l'agent, l'action, le compte concerné et l'heure. L'interface masque simplement les boutons.
+> Le droit est appliqué **côté serveur** : un profil consultation reçoit `403` sur toute suppression, même s'il appelle l'API à la main. Le journal est lisible par les deux profils : il ne contient que l'utilisateur, l'action, le compte concerné et l'heure. L'interface masque simplement les boutons.
 
 _
 > [!NOTE]
@@ -209,7 +209,7 @@ Les groupes demandent un délai (création, alimentation, validation côté serv
 | 4 | Basculer `ROLE_ADMIN_GROUPS=GRP_MIAM_ADMIN` et `ROLE_CONSULT_GROUPS=GRP_MIAM_CONSULT`, redémarrer le conteneur |
 
 > [!CAUTION]
-> Ne jamais contourner la condition en production : sans groupe administrateur, MIAM refuse volontairement de démarrer plutôt que d'ouvrir ses droits à tout agent authentifié.
+> Ne jamais contourner la condition en production : sans groupe administrateur, MIAM refuse volontairement de démarrer plutôt que d'ouvrir ses droits à tout utilisateur authentifié.
 
 ## 7️⃣ Diagnostic des prérequis CAS
 
@@ -219,12 +219,12 @@ Les groupes demandent un délai (création, alimentation, validation côté serv
 | --- | --- | --- |
 | Le serveur CAS refuse l'application (« application non autorisée », journal `Service Access Denied`) | Fichier de service absent, déposé **dans un autre dossier que celui lu par le serveur CAS**, invalide, ou `serviceId` qui ne couvre pas l'URL de MIAM | Vérifier `cas.service-registry.json.location` résolu, la ligne `Loaded [N] service(s)` du journal (N doit augmenter), l'absence de `duplicate id`, puis tester l'expression régulière sur l'URL exacte |
 | Connexion à MIAM **sans demande de code TOTP** (le journal CAS montre un appareil de confiance reconnu, aucune page TOTP) | `multifactorAuthenticationPolicy` absente ou ignorée (mauvais fichier chargé, identifiant de service en conflit) | Vérifier le fichier réellement chargé par CAS ; le service doit porter `mfa-gauth`, `forceExecution: true` et `bypassTrustedDeviceEnabled: true` |
-| « Accès refusé… habilité à aucun profil » pour **tous** les agents ; journal : `habilité à aucun profil … (0 groupe(s) reçu(s))` | `memberOf` non lu dans l'annuaire **ou** non libéré vers le service | Vérifier `principal-attribute-list` (`MemberOf:memberOf`) puis `attributeReleasePolicy` du service |
-| « Accès refusé » pour un agent précis ; journal : `… (N groupe(s) reçu(s))` avec N > 0 | L'agent n'est dans aucun des groupes configurés, ou les noms diffèrent (faute de frappe dans `ROLE_ADMIN_GROUPS`) | Comparer le nom court (`CN`) du groupe de l'annuaire à la variable ; la casse est ignorée |
-| Agent admis mais en lecture seule | Seul `GRP_MIAM_CONSULT` est reçu | Ajouter l'agent à `GRP_MIAM_ADMIN`, puis nouvelle connexion |
+| « Accès refusé… habilité à aucun profil » pour **tous** les utilisateurs ; journal : `habilité à aucun profil … (0 groupe(s) reçu(s))` | `memberOf` non lu dans l'annuaire **ou** non libéré vers le service | Vérifier `principal-attribute-list` (`MemberOf:memberOf`) puis `attributeReleasePolicy` du service |
+| « Accès refusé » pour un utilisateur précis ; journal : `… (N groupe(s) reçu(s))` avec N > 0 | L'utilisateur n'est dans aucun des groupes configurés, ou les noms diffèrent (faute de frappe dans `ROLE_ADMIN_GROUPS`) | Comparer le nom court (`CN`) du groupe de l'annuaire à la variable ; la casse est ignorée |
+| Utilisateur admis mais en lecture seule | Seul `GRP_MIAM_CONSULT` est reçu | Ajouter l'utilisateur à `GRP_MIAM_ADMIN`, puis nouvelle connexion |
 
 > [!WARNING]
-> Le journal du module BFF n'écrit que le **nombre** de groupes reçus, jamais leurs noms : l'appartenance d'un agent à des groupes est une donnée personnelle. Pour voir les groupes exacts, inspecter la réponse de `/p3/serviceValidate` côté CAS (journaux de CAS en mode débogage, sur un environnement de test).
+> Le journal du module BFF n'écrit que le **nombre** de groupes reçus, jamais leurs noms : l'appartenance d'un utilisateur à des groupes est une donnée personnelle. Pour voir les groupes exacts, inspecter la réponse de `/p3/serviceValidate` côté CAS (journaux de CAS en mode débogage, sur un environnement de test).
 
 ## 📌 Pied de page
 

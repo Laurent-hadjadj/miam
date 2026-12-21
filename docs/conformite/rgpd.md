@@ -10,10 +10,10 @@ Analyse des données personnelles traitées par MIAM, de leur cycle de vie et de
 
 | Élément | Valeur |
 | --- | --- |
-| Traitement | Gestion des facteurs d'authentification (TOTP, appareils de confiance, sessions SSO) des utilisateurs d'un CAS, par les agents d'un centre de services, avec traçabilité des actions |
+| Traitement | Gestion des facteurs d'authentification (TOTP, appareils de confiance, sessions SSO) des utilisateurs d'un CAS, par les utilisateurs d'un centre de services, avec traçabilité des actions |
 | Responsable de traitement | `[organisation qui déploie MIAM]` |
 | DPO | `[contact du DPO]` |
-| Personnes concernées | **Agents** du centre de services (utilisateurs de MIAM) · **Utilisateurs finaux** du CAS dont le compte est géré |
+| Personnes concernées | **Utilisateur** du centre de services (utilisateurs de MIAM) · **Utilisateurs finaux** du CAS dont le compte est géré |
 | Sous-traitants | Aucun intégré à MIAM. Hébergement et reverse proxy : `[à compléter]` |
 | Données sensibles (art. 9) | Aucune |
 
@@ -21,16 +21,16 @@ Analyse des données personnelles traitées par MIAM, de leur cycle de vie et de
 
 | Donnée | Personnes | Où elle vit | Durée | Finalité |
 | --- | --- | --- | --- | --- |
-| **Identifiant de l'agent** (login CAS) | Agents | Session du module BFF (mémoire) ; cookie `totp-admin-session` ; `sessionStorage` du navigateur ; colonne `actor` du journal | Session : 8 h max. Journal : 12 mois par défaut (6 à 12, voir section 5) | Authentifier l'agent, attribuer ses actions |
+| **Identifiant de l'utilisateur** (login CAS) | Utilisateurs | Session du module BFF (mémoire) ; cookie `totp-admin-session` ; `sessionStorage` du navigateur ; colonne `actor` du journal | Session : 8 h max. Journal : 12 mois par défaut (6 à 12, voir section 5) | Authentifier l'utilisateur, attribuer ses actions |
 | **Identifiant de l'utilisateur géré** | Utilisateurs | Transit (réponses de l'API Actuator affichées à l'écran) ; **URL des appels** `/api/…/{identifiant}` ; colonnes `target` et `detail` du journal | Transit : aucune. Journal : 12 mois par défaut (6 à 12, voir section 5) | Retrouver, supprimer, révoquer |
 | **Nom d'appareil** (saisi par l'utilisateur, texte libre) | Utilisateurs | Transit ; colonne `detail` du journal (clé de l'appareil) | Idem | Distinguer les appareils |
 | **Empreinte d'appareil** (`deviceFingerprint`) | Utilisateurs | Transit (non affichée) ; incluse dans la clé d'appareil écrite dans `detail` | Idem | Identifier l'appareil de confiance |
 | **Sessions SSO** : date, nombre d'usages, URL des applications consultées | Utilisateurs | Transit uniquement | Aucune | Choisir la session à révoquer |
-| **Horodatage et nature de l'action** | Agents | Journal (`timestamp`, `action`) | **Illimitée aujourd'hui** | Traçabilité |
+| **Horodatage et nature de l'action** | Utilisateurs | Journal (`timestamp`, `action`) | **Illimitée aujourd'hui** | Traçabilité |
 | **Secrets TOTP** (`secretKey`, `validationCode`, codes de secours) | Utilisateurs | **Jamais** transmis au navigateur ni stockés : retirés par le BFF avant toute réponse | — | — |
-| **Adresse IP** | Agents, appelants du point de santé | Journaux du conteneur (uniquement en cas de dépassement de la limite de débit) ; journaux d'accès du reverse proxy `[à vérifier]` | Selon l'hébergeur | Limitation de débit, exploitation |
-| **Identifiant d'un agent refusé** | Agents sans profil | Journal technique du conteneur : une ligne `WARN` lors d'un refus d'habilitation (identifiant et nombre de groupes reçus, jamais leurs noms) | Rotation des journaux de l'hébergeur `[à vérifier]` | Diagnostic d'un accès refusé |
-| **Préférence de thème** (`miam-theme`) | Agents | Cookie du navigateur, 1 an | 1 an | Confort d'affichage |
+| **Adresse IP** | Utilisateurs, appelants du point de santé | Journaux du conteneur (uniquement en cas de dépassement de la limite de débit) ; journaux d'accès du reverse proxy `[à vérifier]` | Selon l'hébergeur | Limitation de débit, exploitation |
+| **Identifiant d'un utilisateur refusé** | Utilisateurs sans profil | Journal technique du conteneur : une ligne `WARN` lors d'un refus d'habilitation (identifiant et nombre de groupes reçus, jamais leurs noms) | Rotation des journaux de l'hébergeur `[à vérifier]` | Diagnostic d'un accès refusé |
+| **Préférence de thème** (`miam-theme`) | Utilisateurs | Cookie du navigateur, 1 an | 1 an | Confort d'affichage |
 
 > [!NOTE]
 > MIAM **ne conserve aucune copie** des comptes TOTP, appareils ou sessions : ils sont lus à la demande depuis le serveur CAS. Le seul stockage durable est le **journal d'activité** (fichier SQLite `audit.db`).
@@ -39,8 +39,8 @@ Analyse des données personnelles traitées par MIAM, de leur cycle de vie et de
 
 | Cookie | Rôle | Régime |
 | --- | --- | --- |
-| `totp-admin-session` | Session de l'agent (`httpOnly`, `SameSite=Lax`, `Secure` en HTTPS) | Strictement nécessaire au service : **exempté** de consentement |
-| `miam-theme` | Mémorise le choix orange / bleu, posé par une action volontaire de l'agent | Préférence d'interface choisie par l'utilisateur : en principe **exemptée** (à confirmer par le DPO) |
+| `totp-admin-session` | Session de l'utilisateur (`httpOnly`, `SameSite=Lax`, `Secure` en HTTPS) | Strictement nécessaire au service : **exempté** de consentement |
+| `miam-theme` | Mémorise le choix orange / bleu, posé par une action volontaire de l'utilisateur | Préférence d'interface choisie par l'utilisateur : en principe **exemptée** (à confirmer par le DPO) |
 
 > [!NOTE]
 > Aucun outil de mesure d'audience, de publicité ou de suivi n'est embarqué.
@@ -51,7 +51,7 @@ Analyse des données personnelles traitées par MIAM, de leur cycle de vie et de
 | --- | :---: | --- |
 | Licéité, loyauté, transparence | 🟡 | Base légale à documenter (section 4) ; page d'information `/informations` en place (section 7), à compléter avec les mentions de l'organisme |
 | Limitation des finalités | ✅ | Un seul usage : débloquer un utilisateur et tracer l'action. Le journal n'est pas réutilisé à d'autres fins |
-| Minimisation | 🟡 | Secrets TOTP exclus, aucune copie des comptes, journal sans identifiant de session ni clé d'appareil (champ `detail` jamais exposé), population d'agents restreinte par groupe AD. |
+| Minimisation | 🟡 | Secrets TOTP exclus, aucune copie des comptes, journal sans identifiant de session ni clé d'appareil (champ `detail` jamais exposé), population d'utilisateurs restreinte par groupe AD. |
 | Exactitude | ✅ | Données lues en direct dans CAS, pas de recopie |
 | Limitation de la conservation | ✅ | Journal purgé automatiquement au-delà de `AUDIT_RETENTION_MONTHS` (12 mois par défaut, 6 à 12 autorisés). Reste à aligner les sauvegardes et les journaux du reverse proxy |
 | Intégrité et confidentialité | ✅ | Voir section 8 |
@@ -67,7 +67,7 @@ Analyse des données personnelles traitées par MIAM, de leur cycle de vie et de
 | **Intérêt légitime** (art. 6.1.f) — organisme privé | Sécuriser les accès et attribuer les actions d'administration ; mise en balance : le journal ne contient que l'identifiant, la nature et l'heure de l'action |
 
 > [!NOTE]
-> Le **consentement** n'est pas adapté : l'agent n'a pas le choix d'utiliser l'outil, et l'utilisateur géré n'est pas en position de refuser le déblocage de son compte.
+> Le **consentement** n'est pas adapté : l'utilisateur n'a pas le choix d'utiliser l'outil, et l'utilisateur géré n'est pas en position de refuser le déblocage de son compte.
 
 ## 5️⃣ Durées de conservation
 
@@ -82,7 +82,7 @@ Analyse des données personnelles traitées par MIAM, de leur cycle de vie et de
 
 | Droit | Application à MIAM |
 | --- | --- |
-| **Accès** (art. 15) | Le DPO extrait les lignes du journal où la personne apparaît comme agent (`actor`) ou comme cible (`target`) — requête ci-dessous |
+| **Accès** (art. 15) | Le DPO extrait les lignes du journal où la personne apparaît comme utilisateur (`actor`) ou comme cible (`target`) — requête ci-dessous |
 | **Rectification** (art. 16) | Sans objet : le journal est une trace factuelle ; les comptes sont sur le serveur CAS |
 | **Effacement** (art. 17) | Limité : le journal sert une obligation de sécurité et la constatation de faits ; il peut être refusé pendant sa durée de conservation. À l'échéance, la purge efface la ligne |
 | **Opposition** (art. 21) | À examiner au cas par cas par le DPO (motifs tenant à la situation particulière) |
@@ -102,12 +102,12 @@ MIAM publie la page **`/informations`** (accessible sans connexion, depuis l'en-
 Les mentions propres à l'organisme se renseignent par `PRIVACY_CONTROLLER`, `PRIVACY_DPO_CONTACT` et `PRIVACY_LEGAL_BASIS` ; la durée de conservation affichée suit `AUDIT_RETENTION_MONTHS`. Texte de référence, à reprendre aussi dans la charte informatique :
 
 > [!CAUTION]
-> **Traitement « Gestion des accès à double facteur »** : Les actions d'administration des comptes TOTP, appareils de confiance et sessions (suppression, révocation) sont enregistrées : **date**, **identifiant de l'agent**, **nature de l'action**, **identifiant du compte concerné**.\
-> **Finalité** : sécurité des accès et traçabilité. Base légale : `[mission d'intérêt public / intérêt légitime]`. Conservation : `[durée]`. Destinataires : agents habilités du centre de services, DPO, `[RSSI]`. Droits d'accès, de rectification, d'opposition : `[contact du DPO]`. Réclamation possible auprès de la CNIL.
+> **Traitement « Gestion des accès à double facteur »** : Les actions d'administration des comptes TOTP, appareils de confiance et sessions (suppression, révocation) sont enregistrées : **date**, **identifiant de l'utilisateur**, **nature de l'action**, **identifiant du compte concerné**.\
+> **Finalité** : sécurité des accès et traçabilité. Base légale : `[mission d'intérêt public / intérêt légitime]`. Conservation : `[durée]`. Destinataires : utilisateurs habilités du centre de services, DPO, `[RSSI]`. Droits d'accès, de rectification, d'opposition : `[contact du DPO]`. Réclamation possible auprès de la CNIL.
 
 | Public | Vecteur proposé |
 | --- | --- |
-| Agents du centre de services | Page `/informations` de MIAM + charte informatique |
+| Utilisateurs du centre de services | Page `/informations` de MIAM + charte informatique |
 | Utilisateurs dont le compte est géré | Mention dans l'information relative à la double authentification de l'organisme |
 
 ## 8️⃣ Sécurité (art. 32)
@@ -116,14 +116,14 @@ Mesures en place — détail dans [Sécurité](../developpement/securite.md) :
 
 | Mesure | État |
 | --- | :--- |
-| Authentification de l'agent par le serveur CAS avec double facteur obligatoire | ✅ |
+| Authentification de l'utilisateur par le serveur CAS avec double facteur obligatoire | ✅ |
 | Identifiants du service Actuator uniquement côté serveur | ✅ |
 | Secrets TOTP jamais transmis au navigateur | ✅ |
 | Session `httpOnly`, `SameSite=Lax`, `Secure`, 8 h | ✅ |
 | Relais limité à `GET` et `DELETE` | ✅ |
 | En-têtes de sécurité (CSP, anti-clickjacking…), scan ZAP sans échec | ✅ |
 | Démarrage refusé en production sans secrets | ✅ |
-| Journal d'activité écrit seulement sur succès, avec l'identité réelle de l'agent | ✅ |
+| Journal d'activité écrit seulement sur succès, avec l'identité réelle de l'utilisateur | ✅ |
 | Chiffrement en transit | 🟡 À la charge du reverse proxy HTTPS (obligatoire en production) |
 | Chiffrement au repos du journal | 🟡 À la charge du volume / de l'hébergeur |
 | Sauvegarde du journal | 🟡 Procédure décrite, à planifier ; une sauvegarde prolonge la durée de conservation réelle |
@@ -144,7 +144,7 @@ Scénarios plausibles : vol du fichier `audit.db` ; accès non autorisé à MIAM
 | Étape | Action |
 | --- | --- |
 | Détecter | Alerte de l'hébergeur, anomalie dans le journal, signalement d'un utilisateur |
-| Contenir | Révoquer la session de l'agent concerné, changer `SESSION_SECRET` (déconnecte tous les utilisateurs) et les identifiants du service Actuator |
+| Contenir | Révoquer la session de l'utilisateur concerné, changer `SESSION_SECRET` (déconnecte tous les utilisateurs) et les identifiants du service Actuator |
 | Évaluer | Le journal ne contient ni mot de passe, ni secret TOTP : impact limité à la révélation d'identifiants et d'actions d'administration |
 | Notifier | DPO immédiatement ; CNIL **sous 72 h** si risque pour les personnes (art. 33) ; personnes concernées si risque élevé (art. 34) |
 | Consigner | Registre interne des violations, même sans notification |
@@ -171,9 +171,9 @@ Au plus un critère est rempli : une AIPD n'apparaît **pas obligatoire**, à co
 | Nom du traitement | Gestion des accès à double facteur (MIAM) |
 | Responsable / DPO | `[…]` / `[…]` |
 | Finalités | Débloquer les utilisateurs (TOTP, appareils, sessions) ; tracer les actions d'administration |
-| Catégories de personnes | Agents du centre de services ; utilisateurs du CAS |
+| Catégories de personnes | Utilisateurs du centre de services ; utilisateurs du CAS |
 | Catégories de données | Identifiants, noms et empreintes d'appareils, dates, nature des actions |
-| Destinataires | Agents habilités, DPO, `[RSSI]`, hébergeur `[…]` |
+| Destinataires | Utilisateurs habilités, DPO, `[RSSI]`, hébergeur `[…]` |
 | Transferts hors UE | Aucun |
 | Durées | Session 8 h ; journal 12 mois (réglable de 6 à 12) |
 | Mesures de sécurité | Section 8 |

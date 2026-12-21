@@ -1,6 +1,6 @@
-# 🧑‍💼 Parcours de l'agent
+# 🧑‍💼 Parcours de l'utilisateur
 
-Cette page décrit l'usage de MIAM par un agent du centre de services : se connecter, retrouver un utilisateur, agir, vérifier la trace.
+Cette page décrit l'usage de MIAM par un utilisateur d'un centre de services : se connecter, retrouver un utilisateur, agir, vérifier la trace.
 
 ## 1️⃣ Se connecter
 
@@ -12,16 +12,16 @@ Cette page décrit l'usage de MIAM par un agent du centre de services : se conne
 > [!NOTE]
 > Un accès direct à une page de gestion sans être connecté renvoie à l'accueil. Aucune connexion n'est lancée automatiquement.
 
-Selon ses groupes dans l'annuaire, l'agent obtient un profil :
+Selon ses groupes dans l'annuaire, l'utilisateur obtient un profil :
 
 | Profil | Ce qu'il voit et peut faire |
 | --- | --- |
 | **Administration** | Tout : listes, détail, suppression de comptes TOTP, révocation d'appareils et de sessions, **Journal** |
 | **Consultation** (étiquette « Consultation » dans la barre d'outils) | Lecture seule : listes et détail, sans boutons Supprimer / Révoquer ; compteur et page Journal accessibles |
 
-Un agent authentifié mais dans aucun groupe voit « **Accès refusé** » sur l'accueil et n'ouvre pas de session ; il doit demander son habilitation à l'administrateur de l'annuaire.
+Un utilisateur authentifié mais dans aucun groupe voit « **Accès refusé** » sur l'accueil et n'ouvre pas de session ; il doit demander son habilitation à l'administrateur de l'annuaire.
 
-L'agent doit lui-même avoir un compte TOTP enrôlé : s'il n'en a pas, le serveur CAS lui propose l'enrôlement lors de sa première connexion.
+L'utilisateur doit lui-même avoir un compte TOTP enrôlé : s'il n'en a pas, le serveur CAS lui propose l'enrôlement lors de sa première connexion.
 
 ## 2️⃣ La page de gestion (`/users`)
 
@@ -31,7 +31,7 @@ L'agent doit lui-même avoir un compte TOTP enrôlé : s'il n'en a pas, le serve
 | **Recherche** | Filtre simultanément les trois listes sur l'identifiant (ou le nom d'appareil) |
 | **Onglets** | *Comptes TOTP*, *Appareils de confiance*, *Sessions SSO* — chacun paginé (10 / 25 / 50 / 100 lignes) |
 | **Pastille** | Verte si l'utilisateur a une session SSO active, grise sinon |
-| **Actions** | **Afficher** (page de détail) · **Supprimer** (compte TOTP) · **Révoquer** (appareil, session) |
+| **Actions** | Icônes avec infobulle : **œil** = afficher (page de détail) · **corbeille** = supprimer (compte TOTP) · **appareil barré** = révoquer l'appareil · **sortie** = révoquer la session SSO. Les icônes gardent la même place sur chaque ligne ; en profil consultation, seul l'œil est proposé |
 
 ## 3️⃣ Le détail d'un utilisateur (`/users/:identifiant`)
 
@@ -58,7 +58,7 @@ Déconnecte réellement l'utilisateur de CAS et de toutes ses applications.
 ### Supprimer son propre compte
 
 > [!CAUTION]
-> Si l'agent supprime **son** compte TOTP, MIAM le **déconnecte immédiatement** : sa session ne pourrait plus être revalidée par le MFA.
+> Si l'utilisateur supprime **son** compte TOTP, MIAM le **déconnecte immédiatement** : sa session ne pourrait plus être revalidée par le MFA.
 
 ## 5️⃣ Cas d'usage
 
@@ -88,7 +88,7 @@ Onglet *Appareils de confiance* → rechercher l'utilisateur → **Révoquer** l
 
 ## 6️⃣ Le journal d'activité (`/journal`)
 
-Accessible par le bouton **Journal** de la barre d'outils, aux profils Administration et Consultation. Tableau *Date · Agent · Action · Compte concerné*, trié du plus récent au plus ancien (2 000 entrées maximum), avec **deux filtres indépendants** et **tri cliquable** :
+Accessible par le bouton **Journal** de la barre d'outils, aux profils Administration et Consultation. Tableau *Date · utilisateur · Action · Compte concerné*, trié du plus récent au plus ancien (2 000 entrées maximum), avec **deux filtres indépendants** et **tri cliquable** :
 
 - Cliquer sur un en-tête de colonne trie par cette colonne (croissant), un deuxième clic inverse la direction (décroissant), un troisième supprime le tri ;
 - La flèche dans l'en-tête indique la colonne active et la direction actuelle.
@@ -97,7 +97,7 @@ Au-dessus du tableau, trois compteurs donnent le **nombre d'actions par motif** 
 
 | Filtre | Répond à la question |
 | --- | --- |
-| *Filtrer par agent (qui a agi)* | « Qu'a fait tel agent ? » |
+| *Filtrer par utilisateur (qui a agi)* | « Qu'a fait tel utilisateur ? » |
 | *Filtrer par compte concerné (qui a subi l'action)* | « Que s'est-il passé sur le compte de tel utilisateur ? » |
 
 Les comptes dans le journal sont affichés en texte brut — le journal est une page de lecture seule, pas de navigation depuis cette page. Une suppression en masse (sans compte cible) est tracée avec la mention « suppression en masse ».

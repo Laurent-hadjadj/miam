@@ -1,22 +1,22 @@
 # 🧪 Tests unitaires
 
-## 1️⃣ État des suites (relevé du 15/10/2026)
+## 1️⃣ État des suites (relevé du 21/12/2026)
 
 | Suite | Fichiers | Tests | Outil | Nature |
 | --- | ---: | ---: | --- | --- |
-| Application Angular (`src/**/*.spec.ts`) | 22 | **134** | Vitest 5 + `TestBed` (jsdom) | Services, garde, composants |
-| Module BFF (`server/test/*.test.js`) | 5 | **54** | `node:test` (intégré à Node) | Routes, session, relais, journal, configuration, point de santé |
-| Bout en bout (`e2e/`) | 9 | **60** | Playwright | Voir [Tests e2e](test-e2e.md) |
+| Application Angular (`src/**/*.spec.ts`) | 30 | **187** | Vitest 5 + `TestBed` (jsdom) | Services, garde, composants |
+| Module BFF (`server/test/*.test.js`) | 8 | **94** | `node:test` (intégré à Node) | Routes, session, relais, journal, configuration, point de santé |
+| Bout en bout (`e2e/`) | 11 | **74** | Playwright | Voir [Tests e2e](test-e2e.md) |
 
 > **Couverture de code**
 
 | Périmètre | Lignes | Branches | Fonctions | Instructions |
 | --- | ---: | ---: | ---: | ---: |
-| Application Angular | **95,84 %** | 90,55 % | 86,32 % | 93,56 % |
-| BFF (`server/`) | **98,51 %** | 91,75 % | 100,00 % | — |
+| Application Angular | **96,58 %** | 91,38 % | 90,27 % | 95,16 % |
+| BFF (`server/`) | **98,54 %** | 91,65 % | 97,44 % | — |
 
 > [!NOTE]
-> Ces valeurs sont un **relevé manuel**, pas une sortie de CI : elles se périment à chaque campagne de tests. Les régénérer avec `npm run test:coverage` et `npm run test:bff` (voir [Checklist de release](checklist-release.md)).
+> Ces valeurs sont un **relevé manuel**, et non pas une sortie de CI : elles se périment à chaque campagne de tests. Les régénérer avec `npm run test:coverage` et `npm run test:bff` (voir [Checklist de release](checklist-release.md)).
 
 Seuils bloquants (`angular.json`, `coverageThresholds`) : 85 % sur les instructions, branches, fonctions et lignes — `npm run test:coverage` échoue en dessous.
 
@@ -70,7 +70,7 @@ Chaque `*.spec.ts` est à côté du fichier testé. Les doublures partagées son
 | Authentification | 401 sans session partout ; 400/401 sur ticket absent/invalide ; cookie `httpOnly` + `SameSite=Lax` ; déconnexion ; CAS injoignable (502) |
 | Relais | `Authorization: Basic` ajouté **côté serveur** ; verbes autres que GET/DELETE refusés (405) ; actuator injoignable (502) |
 | Données sensibles | `secretKey`, `validationCode`, `scratchCodes` absents des réponses |
-| Journal | Les trois types d'action et la suppression en masse sont tracés avec l'agent réel ; un échec CAS ou une lecture ne l'est pas ; URL malformée sans plantage ; la lecture (`GET /bff/audit-log`) ne renvoie jamais le champ `detail`, même pour d'anciennes entrées |
+| Journal | Les trois types d'action et la suppression en masse sont tracés avec l'utilisateur réel ; un échec CAS ou une lecture ne l'est pas ; URL malformée sans plantage ; la lecture (`GET /bff/audit-log`) ne renvoie jamais le champ `detail`, même pour d'anciennes entrées |
 | Habilitations | Extraction de `memberOf` (valeurs multiples, entités XML), correspondance par nom court ; administrateur / consultation / hors groupe ; **403** sur toute suppression pour la consultation, qui peut en revanche lire le journal (rien n'est envoyé à CAS, rien n'est journalisé) ; **403** à la connexion hors groupe ; production sans `ROLE_ADMIN_GROUPS` refusée |
 | Purge du journal | Seules les entrées plus anciennes que la durée sont supprimées (12 puis 6 mois), purge idempotente ; configuration : 12 par défaut, 6 à 12 acceptés, autre valeur refusée |
 | Point de santé | Public (sans session) ; 200 / `OK`, 503 / `KO` si CAS est injoignable, 429 au-delà de la limite de débit (idem pour `/bff/session` et `/api`, avec `Retry-After`) ; `/api/*` reste protégé ; cache de 5 s, 5xx de CAS = défaut, 3xx/4xx = joignable |

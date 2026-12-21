@@ -82,14 +82,15 @@ Les pages visent le niveau **WCAG 2.1 AA**. Chaque page est contrôlée automati
 
 | Cas | Traitement |
 | --- | --- |
-| Icônes Material et emojis décoratifs (🔍, 🗑️) | `aria-hidden="true"` |
+| Icônes Material et emojis décoratifs | `aria-hidden="true"` |
+| Boutons d'action en icône seule (afficher, supprimer, révoquer, désactiver…) | Nom accessible porté par `aria-label` ("Supprimer le compte TOTP de alice"), infobulle `matTooltip` visible au survol **et au focus clavier**, cible de 48 px, emplacements de largeur fixe (`.action-slots`), action destructive en rouge |
 | Boutons d'action | `aria-label` contextuel : « Révoquer l’appareil Poste de alice », « Supprimer le compte TOTP de alice »… |
 | Champs de recherche et de filtre | `aria-label` (le `placeholder` seul n'est pas un nom accessible), `type="search"` |
 | Tableaux | `aria-label` (« Comptes TOTP », « Appareils de confiance », « Sessions SSO », « Journal d'activité ») |
 | Onglets et pagination | `aria-label` sur le groupe d'onglets et sur chaque pagination |
 | Pastille de session | Couleur **et** forme (disque plein / anneau) **et** texte masqué (« Session active : ») |
 | Bascule de thème | `role="switch"`, `aria-label="Thème orange"`, `aria-checked`, pastilles `aria-hidden` |
-| Nom de l'agent connecté | Préfixe masqué « Agent connecté : » ; nom tronqué par une ellipse sur petit écran pour garder le bouton de déconnexion visible |
+| Nom de l'utilisateur connecté | Préfixe masqué « Utilisateur connecté : » ; nom tronqué par une ellipse sur petit écran pour garder le bouton de déconnexion visible |
 | Profil consultation | Étiquette « Consultation » (texte + contour) ; sur petit écran, texte masqué « Profil consultation, lecture seule » |
 | Lien « Informations » | Libellé visible à partir de « medium », icône seule dessous avec `aria-label` complet ; cible 44×44 px |
 | Illustration de la déconnexion | `aria-hidden="true"` (le titre porte déjà l'information) |
