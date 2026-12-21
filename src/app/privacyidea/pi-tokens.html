@@ -1,0 +1,160 @@
+<section class="pi-page" aria-labelledby="titre-jetons">
+  <h2 id="titre-jetons" class="visually-hidden">Jetons</h2>
+
+  <div class="stats-row" role="group" aria-label="Statistiques des jetons">
+    <div class="stat-tile">
+      <span class="stat-value">{{ stat(summary()?.tokens) }}</span>
+      <span class="stat-label">Jetons</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-value">{{ stat(summary()?.disabled) }}</span>
+      <span class="stat-label">Jetons désactivés</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-value">{{ stat(summary()?.unassigned) }}</span>
+      <span class="stat-label">Jetons non assignés</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-value">{{ stat(summary()?.challenges) }}</span>
+      <span class="stat-label">Défis en cours</span>
+    </div>
+  </div>
+
+  <div class="toolbar-filters">
+    <app-search-bar label="Rechercher un numéro de série" (searchChange)="onSearch($event)"></app-search-bar>
+    <label class="filter-select">
+      Statut
+      <select (change)="onStatus($event)" aria-label="Filtrer par statut">
+        <option value="all">Tous</option>
+        <option value="active">Actifs</option>
+        <option value="disabled">Désactivés</option>
+        <option value="unassigned">Non assignés</option>
+      </select>
+    </label>
+  </div>
+
+  @if (loading()) {
+    <output class="loading-row">
+      <mat-spinner diameter="32" aria-hidden="true"></mat-spinner>
+      <span class="visually-hidden">Chargement des jetons en cours…</span>
+    </output>
+  }
+
+  @if (error()) {
+    <output class="error-banner" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span>{{ error() }}</span>
+    </output>
+  }
+
+  <table mat-table [dataSource]="tokens()" class="data-table" aria-label="Jetons privacyIDEA">
+    <ng-container matColumnDef="serial">
+      <th mat-header-cell *matHeaderCellDef class="sortable" [class.sorted]="ariaSort('serial') !== 'none'" [attr.aria-sort]="ariaSort('serial')" (click)="toggleSort('serial')">
+        Série<mat-icon class="sort-icon" aria-hidden="true">{{ sortIcon('serial') }}</mat-icon>
+      </th>
+      <td mat-cell *matCellDef="let token">{{ token.serial }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="type">
+      <th mat-header-cell *matHeaderCellDef class="sortable" [class.sorted]="ariaSort('tokentype') !== 'none'" [attr.aria-sort]="ariaSort('tokentype')" (click)="toggleSort('tokentype')">
+        Type<mat-icon class="sort-icon" aria-hidden="true">{{ sortIcon('tokentype') }}</mat-icon>
+      </th>
+      <td mat-cell *matCellDef="let token">{{ token.type }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="username">
+      <th mat-header-cell *matHeaderCellDef class="sortable" [class.sorted]="ariaSort('username') !== 'none'" [attr.aria-sort]="ariaSort('username')" (click)="toggleSort('username')">
+        Utilisateur<mat-icon class="sort-icon" aria-hidden="true">{{ sortIcon('username') }}</mat-icon>
+      </th>
+      <td mat-cell *matCellDef="let token">
+        @if (token.username) { {{ token.username }} } @else { <span class="badge neutre">Non assigné</span> }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="description">
+      <th mat-header-cell *matHeaderCellDef class="sortable" [class.sorted]="ariaSort('description') !== 'none'" [attr.aria-sort]="ariaSort('description')" (click)="toggleSort('description')">
+        Description<mat-icon class="sort-icon" aria-hidden="true">{{ sortIcon('description') }}</mat-icon>
+      </th>
+      <td mat-cell *matCellDef="let token">{{ token.description }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef class="sortable" [class.sorted]="ariaSort('active') !== 'none'" [attr.aria-sort]="ariaSort('active')" (click)="toggleSort('active')">
+        Statut<mat-icon class="sort-icon" aria-hidden="true">{{ sortIcon('active') }}</mat-icon>
+      </th>
+      <td mat-cell *matCellDef="let token">
+        @if (token.revoked) {
+          <span class="badge ko">Révoqué</span>
+        } @else if (token.locked) {
+          <span class="badge ko">Verrouillé</span>
+        } @else if (token.active) {
+          <span class="badge ok">Actif</span>
+        } @else {
+          <span class="badge neutre">Désactivé</span>
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="failCount">
+      <th mat-header-cell *matHeaderCellDef class="sortable" [class.sorted]="ariaSort('failcount') !== 'none'" [attr.aria-sort]="ariaSort('failcount')" (click)="toggleSort('failcount')">
+        Échecs<mat-icon class="sort-icon" aria-hidden="true">{{ sortIcon('failcount') }}</mat-icon>
+      </th>
+      <td mat-cell *matCellDef="let token">{{ token.failCount }} / {{ token.maxFail }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="createdAt">
+      <th mat-header-cell *matHeaderCellDef>Créé le</th>
+      <td mat-cell *matCellDef="let token">{{ token.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef>Actions</th>
+      <td mat-cell *matCellDef="let token" class="actions-cell">
+        <!-- Quatre emplacements FIXES : une action indisponible laisse son emplacement vide, pour que chaque icône
+             reste toujours à la même place d'une ligne à l'autre. -->
+        <div class="action-slots">
+          <span class="action-slot">
+            <button mat-icon-button type="button" (click)="toggleActive(token)" [attr.aria-label]="(token.active ? 'Désactiver' : 'Activer') + ' le jeton ' + token.serial" [matTooltip]="token.active ? 'Désactiver' : 'Activer'">
+              <mat-icon aria-hidden="true">{{ token.active ? 'pause_circle' : 'play_circle' }}</mat-icon>
+            </button>
+          </span>
+          <span class="action-slot">
+            @if (token.failCount > 0) {
+              <button mat-icon-button type="button" (click)="resetFailCount(token)" [attr.aria-label]="'Remettre à zéro le compteur d\'échecs du jeton ' + token.serial" matTooltip="Remettre le compteur d'échecs à zéro">
+                <mat-icon aria-hidden="true">restart_alt</mat-icon>
+              </button>
+            }
+          </span>
+          <span class="action-slot">
+            @if (token.username) {
+              <button mat-icon-button type="button" (click)="unassign(token)" [attr.aria-label]="'Retirer l\'assignation du jeton ' + token.serial" matTooltip="Retirer l'assignation">
+                <mat-icon aria-hidden="true">link_off</mat-icon>
+              </button>
+            }
+          </span>
+          <span class="action-slot">
+            <button mat-icon-button type="button" class="danger" (click)="deleteToken(token)" [attr.aria-label]="'Supprimer le jeton ' + token.serial" matTooltip="Supprimer">
+              <mat-icon aria-hidden="true">delete</mat-icon>
+            </button>
+          </span>
+        </div>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns()"></tr>
+  </table>
+
+  @if (!loading() && !error() && tokens().length === 0) {
+    <p class="empty-message">Aucun jeton ne correspond à ces critères.</p>
+  }
+
+  <mat-paginator
+    [length]="count()"
+    [pageSize]="pageSize()"
+    [pageIndex]="pageIndex()"
+    [pageSizeOptions]="[15, 25, 50, 100]"
+    (page)="onPage($event)"
+    aria-label="Pagination des jetons"
+  ></mat-paginator>
+</section>

@@ -12,6 +12,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { loadConfig } = require('../config');
 
 // Environnement minimal valide en production : les trois secrets et au moins un groupe administrateur.
@@ -133,4 +136,69 @@ test('ENVIRONMENT : DEV par défaut, surcharge possible', () => {
   assert.equal(loadConfig({ ...SECRETS, ENVIRONMENT: 'INT' }).environment, 'INT');
   assert.equal(loadConfig({ ...SECRETS, ENVIRONMENT: 'rec' }).environment, 'REC');
   assert.equal(loadConfig({ ...SECRETS, ENVIRONMENT: 'prd' }).environment, 'PRD');
+});
+
+test('MIAM_MODULES : CAS seul par défaut, aucun paramètre privacyIDEA', () => {
+  const config = loadConfig({ ...SECRETS });
+  assert.deepEqual(config.modules, ['cas']);
+  assert.equal(config.privacyidea, null);
+  // Les variables privacyIDEA sont ignorées tant que le module n'est pas actif.
+  const ignore = loadConfig({ ...SECRETS, PRIVACYIDEA_BASE_URL: 'http://pi', PRIVACYIDEA_PASSWORD: 'x' });
+  assert.equal(ignore.privacyidea, null);
+});
+
+test('MIAM_MODULES=cas,privacyidea : lit le compte de service privacyIDEA', () => {
+  const config = loadConfig({
+    ...SECRETS,
+    MIAM_MODULES: 'cas,privacyidea',
+    PRIVACYIDEA_BASE_URL: 'https://pi.exemple.test/',
+    PRIVACYIDEA_USERNAME: ' svc-miam ',
+    PRIVACYIDEA_PASSWORD: 'mot de passe',
+    PRIVACYIDEA_REALM: 'utilisateurs',
+  });
+  assert.deepEqual(config.modules, ['cas', 'privacyidea']);
+  assert.deepEqual(config.privacyidea, {
+    baseUrl: 'https://pi.exemple.test',
+    username: 'svc-miam',
+    password: 'mot de passe',
+    realm: 'utilisateurs',
+    tlsServername: '',
+    ca: '',
+  });
+});
+
+test('privacyIDEA : PRIVACYIDEA_CA_FILE et PRIVACYIDEA_TLS_SERVERNAME (certificat privé)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'miam-ca-'));
+  const base = { ...SECRETS, MIAM_MODULES: 'cas,privacyidea', PRIVACYIDEA_BASE_URL: 'https://10.0.0.1', PRIVACYIDEA_USERNAME: 'u', PRIVACYIDEA_PASSWORD: 'p', PRIVACYIDEA_REALM: 'r' };
+  try {
+    const pem = path.join(dir, 'ca.pem');
+    fs.writeFileSync(pem, '-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n');
+    const ok = loadConfig({ ...base, PRIVACYIDEA_CA_FILE: pem, PRIVACYIDEA_TLS_SERVERNAME: ' SRVTEST ' });
+    assert.equal(ok.privacyidea.tlsServername, 'SRVTEST');
+    assert.match(ok.privacyidea.ca, /BEGIN CERTIFICATE/);
+    assert.throws(() => loadConfig({ ...base, PRIVACYIDEA_CA_FILE: path.join(dir, 'absent.pem') }), /illisible/);
+    const vide = path.join(dir, 'vide.pem');
+    fs.writeFileSync(vide, 'pas un certificat');
+    assert.throws(() => loadConfig({ ...base, PRIVACYIDEA_CA_FILE: vide }), /pas de certificat PEM/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('privacyIDEA actif sans sa configuration : démarrage refusé, variables absentes nommées', () => {
+  assert.throws(
+    () => loadConfig({ ...SECRETS, MIAM_MODULES: 'cas,privacyidea' }),
+    /PRIVACYIDEA_BASE_URL, PRIVACYIDEA_USERNAME, PRIVACYIDEA_PASSWORD, PRIVACYIDEA_REALM/,
+  );
+  assert.throws(
+    () => loadConfig({ ...SECRETS, MIAM_MODULES: 'cas,privacyidea', PRIVACYIDEA_BASE_URL: 'http://pi', PRIVACYIDEA_USERNAME: 'u', PRIVACYIDEA_PASSWORD: 'p' }),
+    /PRIVACYIDEA_REALM/,
+  );
+  // Hors production aussi : un module activé sans configuration ne peut pas fonctionner.
+  assert.throws(() => loadConfig({ ...SECRETS, NODE_ENV: 'development', MIAM_MODULES: 'cas,privacyidea' }));
+});
+
+test('MIAM_MODULES sans CAS ou avec un module inconnu : démarrage refusé', () => {
+  assert.throws(() => loadConfig({ ...SECRETS, MIAM_MODULES: 'privacyidea' }), /doit contenir "cas"/);
+  assert.throws(() => loadConfig({ ...SECRETS, MIAM_MODULES: 'cas,radius' }), /module inconnu/);
 });

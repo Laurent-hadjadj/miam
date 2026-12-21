@@ -129,7 +129,7 @@ test.describe('Thème une fois connecté', () => {
   test('la barre d\'outils permet de changer de thème, logo et couleur suivent', async ({ page }) => {
     await withSession(page);
     await mockActuator(page, [], []);
-    await page.goto('/users');
+    await page.goto('/cas/users');
 
     const toolbarLogo = page.locator('mat-toolbar img.toolbar-logo');
     await expect(toolbarLogo).toHaveAttribute('src', 'images/logo-horizontal.svg');
@@ -145,7 +145,7 @@ test.describe('Thème une fois connecté', () => {
     await page.setViewportSize({ width: 375, height: 700 });
     await withSession(page);
     await mockActuator(page, [], []);
-    await page.goto('/users');
+    await page.goto('/cas/users');
 
     await page.locator('mat-toolbar .theme-switch-compact').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'bleu');

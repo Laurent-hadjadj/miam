@@ -24,7 +24,7 @@ interface AuditLogResponse {
  * et quand) - endpoint propre au BFF (server/app.js, SQLite), pas un
  * endpoint actuator CAS. Voir server/app.js pour le détail : CAS ne peut
  * pas tracer qui agit réellement (compte actuator technique partagé), seul
- * le BFF connaît l'identité de l'agent authentifié par session.
+ * le BFF connaît l'identité de l'utilisateur authentifié par session.
  */
 @Injectable({ providedIn: 'root' })
 export class AuditLogService {

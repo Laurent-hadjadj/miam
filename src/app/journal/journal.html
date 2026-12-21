@@ -1,7 +1,7 @@
 <div class="journal-container">
   <h1>Journal d'activité</h1>
 
-  <!-- Deux filtres distincts : « agent » (qui a agi) et « compte concerné » (qui a subi l'action). -->
+  <!-- Deux filtres distincts : « utilisateur » (qui a agi) et « compte concerné » (qui a subi l'action). -->
   <div class="filters-row">
     <mat-form-field appearance="outline" class="filter-field">
       <mat-icon matPrefix aria-hidden="true">person</mat-icon>
@@ -9,8 +9,8 @@
         matInput
         type="search"
         autocomplete="off"
-        aria-label="Filtrer par agent (qui a agi)"
-        placeholder="Filtrer par agent (qui a agi)"
+        aria-label="Filtrer par utilisateur (qui a agi)"
+        placeholder="Filtrer par utilisateur (qui a agi)"
         [value]="actorFilter()"
         (input)="onActorFilter($any($event.target).value)"
       />
@@ -59,10 +59,15 @@
 
     <ng-container matColumnDef="actor">
       <th mat-header-cell *matHeaderCellDef (click)="toggleSort('actor')" class="sortable" [class.sorted]="isSorted('actor')" aria-sort="{{ isSorted('actor') ? (sortIcon('actor') === 'arrow_upward' ? 'ascending' : 'descending') : 'none' }}">
-        Agent
+        Utilisateur
         <mat-icon class="sort-icon" aria-hidden="true">{{ sortIcon('actor') }}</mat-icon>
       </th>
       <td mat-cell *matCellDef="let entry">{{ entry.actor }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="source">
+      <th mat-header-cell *matHeaderCellDef>Service</th>
+      <td mat-cell *matCellDef="let entry">{{ sourceLabel(entry) }}</td>
     </ng-container>
 
     <ng-container matColumnDef="action">

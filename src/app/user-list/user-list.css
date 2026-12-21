@@ -113,11 +113,8 @@
 }
 
 .actions-cell {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-  padding: 0.5rem 0;
+  width: 1%;
+  white-space: nowrap;
 }
 
 .empty-message {

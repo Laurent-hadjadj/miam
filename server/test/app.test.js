@@ -175,6 +175,27 @@ test('/env.js expose uniquement la configuration publique', async () => {
   }
 });
 
+test('/env.js expose les modules actifs : CAS seul par défaut, jamais le mot de passe privacyIDEA', async () => {
+  const seul = await startBff();
+  try {
+    const body = await (await seul.request('GET', '/env.js')).text();
+    assert.match(body, /"modules":\["cas"\]/);
+  } finally {
+    await seul.stop();
+  }
+  const double = await startBff({
+    modules: ['cas', 'privacyidea'],
+    privacyidea: { baseUrl: 'http://pi.test', username: 'svc-pi', password: 'pi-secret-xyz', realm: 'utilisateurs' },
+  });
+  try {
+    const body = await (await double.request('GET', '/env.js')).text();
+    assert.match(body, /"modules":\["cas","privacyidea"\]/);
+    assert.doesNotMatch(body, /pi-secret-xyz|svc-pi|http:\/\/pi.test/);
+  } finally {
+    await double.stop();
+  }
+});
+
 test('sans session : /bff/session, /bff/audit-log et /api renvoient 401 et rien n\'atteint CAS', async () => {
   const bff = await startBff();
   try {
@@ -295,7 +316,7 @@ test('les secrets TOTP (secretKey, codes de secours, code de validation) ne sont
   }
 });
 
-test('journal : une suppression réussie est tracée avec l\'agent réel, les trois types d\'action', async () => {
+test('journal : une suppression réussie est tracée avec l\'utilisateur réel, les trois types d\'action', async () => {
   const bff = await startBff();
   try {
     await bff.login();
@@ -455,13 +476,36 @@ test('point de santé : le relais /api reste protégé (401 sans session)', asyn
   }
 });
 
+test('journal : une base d\'avant la 2.0.0 reçoit la colonne source (cas) sans perdre ses entrées', async () => {
+  const { DatabaseSync } = require('node:sqlite');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'miam-audit-'));
+  const dbPath = path.join(dir, 'audit.db');
+  const old = new DatabaseSync(dbPath);
+  old.exec('CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT, target_display TEXT, detail TEXT)');
+  old.prepare('INSERT INTO audit_log (timestamp, actor, action, target) VALUES (?, ?, ?, ?)').run('2026-01-01T00:00:00.000Z', 'utilisateur', 'DELETE_TOTP_ACCOUNT', 'ancien');
+  old.close();
+  const { audit } = createApp({
+    casBaseUrl: 'http://127.0.0.1:1', casActuatorBaseUrl: 'http://127.0.0.1:1', casBaseUrlPublic: 'http://127.0.0.1:1',
+    actuatorUsername: 'u', actuatorPassword: 'p', sessionSecret: 's', staticDir: dir, auditDbPath: dbPath,
+  });
+  try {
+    audit.record('utilisateur', 'PI_DELETE_TOKEN', 'TOTP1', null, null, undefined, 'privacyidea');
+    audit.record('utilisateur', 'DELETE_TOTP_ACCOUNT', 'nouveau');
+    const bySource = Object.fromEntries(audit.entries().map((e) => [e.target, e.source]));
+    assert.deepEqual(bySource, { ancien: 'cas', TOTP1: 'privacyidea', nouveau: 'cas' });
+  } finally {
+    audit.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('purge du journal : supprime seulement les entrées plus anciennes que la durée de conservation', async () => {
   const bff = await startBff();
   try {
     const maintenant = new Date('2026-10-14T12:00:00Z');
-    bff.audit.record('agent', 'DELETE_TOTP_ACCOUNT', 'ancienne', null, null, '2025-01-01T00:00:00.000Z');
-    bff.audit.record('agent', 'DELETE_TOTP_ACCOUNT', 'moyenne', null, null, '2025-11-01T00:00:00.000Z');
-    bff.audit.record('agent', 'DELETE_TOTP_ACCOUNT', 'recente', null, null, '2026-10-01T00:00:00.000Z');
+    bff.audit.record('utilisateur', 'DELETE_TOTP_ACCOUNT', 'ancienne', null, null, '2025-01-01T00:00:00.000Z');
+    bff.audit.record('utilisateur', 'DELETE_TOTP_ACCOUNT', 'moyenne', null, null, '2025-11-01T00:00:00.000Z');
+    bff.audit.record('utilisateur', 'DELETE_TOTP_ACCOUNT', 'recente', null, null, '2026-10-01T00:00:00.000Z');
 
     // Les horodatages sont fournis à `record` pour fixer l'âge des entrées sans dépendre de l'horloge.
     // 12 mois avant le 14/10/2026 = 14/10/2025 : seule l'entrée de janvier 2025 disparaît.
@@ -478,7 +522,7 @@ test('purge du journal : supprime seulement les entrées plus anciennes que la d
   }
 });
 
-// Groupes (noms courts normalisés) qui activent les habilitations ; sans eux, tout agent authentifié est administrateur.
+// Groupes (noms courts normalisés) qui activent les habilitations ; sans eux, tout utilisateur authentifié est administrateur.
 const HABILITATIONS = { adminGroups: ['grp_miam_admin'], consultationGroups: ['grp_miam_consult'] };
 
 test('habilitations : l\'administrateur lit, supprime et consulte le journal', async () => {
@@ -515,7 +559,7 @@ test('habilitations : le profil consultation lit et consulte le journal, sans po
   }
 });
 
-test('habilitations : un agent hors des groupes n\'obtient aucune session (403) ; le journal indique le nombre de groupes reçus', async () => {
+test('habilitations : un utilisateur hors des groupes n\'obtient aucune session (403) ; le journal indique le nombre de groupes reçus', async () => {
   const avertissements = [];
   const warn = console.warn;
   console.warn = (m) => avertissements.push(String(m));
@@ -523,7 +567,7 @@ test('habilitations : un agent hors des groupes n\'obtient aucune session (403) 
   try {
     const login = await bff.login('ST-aucun');
     assert.equal(login.status, 403);
-    assert.deepEqual(await login.json(), { error: 'agent non habilité' });
+    assert.deepEqual(await login.json(), { error: 'utilisateur non habilité' });
     assert.equal((await bff.request('GET', '/bff/session')).status, 401);
     assert.equal((await bff.request('GET', '/api/gauthCredentialRepository')).status, 401);
     assert.ok(avertissements.some((m) => m.includes('1 groupe(s) reçu(s)')), 'nombre de groupes journalisé');
@@ -583,8 +627,8 @@ test('build de production : aucun script inline ni feuille de style chargée par
 test('purge du journal : fin de mois (31 août - 6 mois = 28 février), sans déborder sur mars', async () => {
   const bff = await startBff();
   try {
-    bff.audit.record('agent', 'DELETE_TOTP_ACCOUNT', 'avant', null, null, '2027-02-27T23:59:59.000Z');
-    bff.audit.record('agent', 'DELETE_TOTP_ACCOUNT', 'apres', null, null, '2027-02-28T13:00:00.000Z');
+    bff.audit.record('utilisateur', 'DELETE_TOTP_ACCOUNT', 'avant', null, null, '2027-02-27T23:59:59.000Z');
+    bff.audit.record('utilisateur', 'DELETE_TOTP_ACCOUNT', 'apres', null, null, '2027-02-28T13:00:00.000Z');
     // 2027 n'est pas bissextile : la limite est le 28/02/2027 à 12:00, jamais le 03/03.
     assert.equal(bff.audit.purge(6, new Date('2027-08-31T12:00:00Z')), 1);
     assert.deepEqual(bff.audit.entries().map((e) => e.target), ['apres']);

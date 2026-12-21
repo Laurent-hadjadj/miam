@@ -15,12 +15,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Router, provideRouter } from '@angular/router';
 import { CasAuthService } from '../core/cas-auth.service';
 import { ThemeService } from '../core/theme.service';
+import { ModulesService } from '../core/modules.service';
 import { clearThemeCookie, fakeResponsive } from '../../testing/fakes';
 import { Home } from './home';
 
 /**
  * Vérifie la page d'accueil publique : contenu et logo (thème, palier responsive), redirection d'un
- * agent déjà connecté, traitement du ticket CAS au retour (retrait de l'URL, validation par le BFF
+ * utilisateur déjà connecté, traitement du ticket CAS au retour (retrait de l'URL, validation par le BFF
  * simulé avec `HttpTestingController`, succès, indicateur d'attente, échec avec nouvel essai).
  * La navigation du Router est espionnée (et, au dernier test, la redirection vers CAS) : aucune
  * navigation réelle n'a lieu.
@@ -74,14 +75,24 @@ describe('Home', () => {
     expect(illustration.querySelector('img')?.getAttribute('src')).toBe('images/logo-vertical-bleu.svg');
   });
 
-  it('un agent déjà connecté est renvoyé directement vers la gestion', async () => {
+  it('un utilisateur déjà connecté est renvoyé directement vers la gestion', async () => {
     sessionStorage.setItem('totp-admin-cas-session', JSON.stringify({ username: 'alice' }));
     const { navigate, http } = setup();
     const fixture = TestBed.createComponent(Home);
     await fixture.whenStable();
 
-    expect(navigate).toHaveBeenCalledWith('/users');
+    expect(navigate).toHaveBeenCalledWith('/cas/users');
     http.expectNone('/bff/session');
+  });
+
+  it('plusieurs modules déployés : un utilisateur déjà connecté est renvoyé vers la synthèse', async () => {
+    sessionStorage.setItem('totp-admin-cas-session', JSON.stringify({ username: 'alice' }));
+    const { navigate } = setup();
+    Object.defineProperty(TestBed.inject(ModulesService), 'modules', { value: ['cas', 'privacyidea'] });
+    const fixture = TestBed.createComponent(Home);
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledWith('/synthese');
   });
 
   it('retour de CAS avec un ticket valide : retire le ticket de l\'URL, valide via le BFF, ouvre la gestion', async () => {
@@ -94,7 +105,7 @@ describe('Home', () => {
     http.expectOne('/bff/session').flush({ username: 'alice' });
     await fixture.whenStable();
 
-    expect(navigate).toHaveBeenCalledWith('/users');
+    expect(navigate).toHaveBeenCalledWith('/cas/users');
   });
 
   it('pendant la validation, affiche un indicateur à la place du bouton', async () => {

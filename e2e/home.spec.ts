@@ -15,7 +15,7 @@
  * Contrats vérifiés :
  * - le bouton « Se connecter » redirige vers `<contexte CAS>/login?service=<origine de MIAM>/` ;
  * - le contexte du CAS vient de `window.__env` (env.js), jamais du code ;
- * - un ticket (`/?ticket=ST-…`) est échangé auprès du module BFF (`POST /bff/session`) : accepté, l'agent
+ * - un ticket (`/?ticket=ST-…`) est échangé auprès du module BFF (`POST /bff/session`) : accepté, l'utilisateur
  *   arrive sur `/users` ; refusé, il reste sur l'accueil avec un message ;
  * - une page protégée sans session renvoie vers l'accueil.
  *
@@ -74,7 +74,7 @@ test.describe('Page d\'accueil', () => {
 
     await page.goto('/?ticket=ST-fake-valid');
 
-    await expect(page).toHaveURL('/users');
+    await expect(page).toHaveURL('/cas/users');
     await expect(page.getByText('sophie.petite-coeur')).toBeVisible();
   });
 
@@ -89,7 +89,7 @@ test.describe('Page d\'accueil', () => {
   });
 
   test('accéder directement à /users sans session renvoie vers l\'accueil', async ({ page }) => {
-    await page.goto('/users');
+    await page.goto('/cas/users');
 
     await expect(page).toHaveURL('/');
     await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible();

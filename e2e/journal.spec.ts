@@ -14,7 +14,7 @@
  *
  * Contrats vérifiés :
  * - la liste affiche les entrées fournies par `GET /bff/audit-log` ;
- * - deux filtres INDÉPENDANTS : par agent (qui a agi) et par compte concerné (qui a subi l'action), qui se
+ * - deux filtres INDÉPENDANTS : par utilisateur (qui a agi) et par compte concerné (qui a subi l'action), qui se
  *   cumulent ;
  * - les comptes concernés sont affichés en texte brut (pas de navigation depuis le journal).
  *
@@ -25,7 +25,7 @@ import { expect, test } from '@playwright/test';
 import { mockActuator, withSession } from './fixtures';
 
 test.describe('Journal d\'activité', () => {
-  test('liste les entrées et se filtre indépendamment par agent et par compte concerné', async ({ page }) => {
+  test('liste les entrées et se filtre indépendamment par utilisateur et par compte concerné', async ({ page }) => {
     await withSession(page);
     await mockActuator(page, [], [], [], [
       {
@@ -37,7 +37,7 @@ test.describe('Journal d\'activité', () => {
       },
       {
         timestamp: '2026-10-02T09:00:00Z',
-        actor: 'bob.agent',
+        actor: 'bob.utilisateur',
         action: 'REVOKE_SSO_SESSION',
         target: 'alice.martin',
         detail: 'TGT-1-xyz',
@@ -56,10 +56,10 @@ test.describe('Journal d\'activité', () => {
     await expect(page.getByRole('heading', { name: "Journal d'activité" })).toBeVisible();
     await expect(page.locator('table.data-table tbody tr')).toHaveCount(3);
 
-    // Filtre par agent uniquement : 2 lignes de sophie.petite-coeur.
-    await page.getByPlaceholder('Filtrer par agent (qui a agi)').fill('sophie');
+    // Filtre par utilisateur uniquement : 2 lignes de sophie.petite-coeur.
+    await page.getByPlaceholder('Filtrer par utilisateur (qui a agi)').fill('sophie');
     await expect(page.locator('table.data-table tbody tr')).toHaveCount(2);
-    await expect(page.getByText('bob.agent')).not.toBeVisible();
+    await expect(page.getByText('bob.utilisateur')).not.toBeVisible();
 
     // Ajoute le filtre sur le compte concerné : ne garde que la ligne où sophie.petite-coeur a agi sur zoe.dupont.
     await page.getByPlaceholder('Filtrer par compte concerné (qui a subi l\'action)').fill('zoe');
@@ -67,7 +67,7 @@ test.describe('Journal d\'activité', () => {
     await expect(page.locator('table.data-table').getByText('Révocation appareil de confiance')).toBeVisible();
   });
 
-  test('le filtre sur le compte concerné seul retrouve une action quel que soit l\'agent', async ({ page }) => {
+  test('le filtre sur le compte concerné seul retrouve une action quel que soit l\'utilisateur', async ({ page }) => {
     await withSession(page);
     await mockActuator(page, [], [], [], [
       {
@@ -79,7 +79,7 @@ test.describe('Journal d\'activité', () => {
       },
       {
         timestamp: '2026-10-02T09:00:00Z',
-        actor: 'bob.agent',
+        actor: 'bob.utilisateur',
         action: 'REVOKE_SSO_SESSION',
         target: 'alice.martin',
         detail: 'TGT-1-xyz',

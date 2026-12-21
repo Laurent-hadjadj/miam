@@ -27,6 +27,8 @@ declare global {
      */
     __env?: {
       prefixUrl?: string;
+      /** Modules actifs (MIAM_MODULES côté BFF) ; absent = CAS seul. */
+      modules?: string[];
       casBaseUrl?: string;
       logoUrl?: string;
       appAuthor?: string;
@@ -88,6 +90,14 @@ export const PRIVACY_LEGAL_BASIS = window.__env?.privacyLegalBasis || '';
 export const AUDIT_RETENTION_MONTHS = window.__env?.auditRetentionMonths || 12;
 
 /** Ajout d'un prefix utile avec Traefik + docker sur les infra d'entreprise. */
+/** Modules déployés : `cas` toujours, `privacyidea` en option. Une valeur absente ou invalide retombe sur CAS seul. */
+export const MODULES: readonly ('cas' | 'privacyidea')[] = (() => {
+  const known = ['cas', 'privacyidea'] as const;
+  const declared = window.__env?.modules;
+  const active = known.filter((name) => Array.isArray(declared) && declared.includes(name));
+  return active.includes('cas') ? active : ['cas'];
+})();
+
 export const PREFIX_URL = window.__env?.prefixUrl || '';
 
 /** Environnement d'exécution : DEV (local), INT (intégration), REC (recette), PRD (production). */

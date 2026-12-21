@@ -14,6 +14,7 @@ import { Component, WritableSignal, computed, inject, signal } from '@angular/co
 import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -71,6 +72,7 @@ const DEFAULT_PAGE_SIZE = 10;
     MatSortModule,
     MatIconModule,
     SearchBar,
+    MatTooltipModule,
   ],
   templateUrl: './user-list.html',
   styleUrl: './user-list.css',
@@ -285,7 +287,7 @@ export class UserList {
 
   /** Ouvre la fiche (`/users/<identifiant>`) d'un utilisateur ; sert aux trois onglets. */
   viewAccount(username: string): void {
-    void this.router.navigate(['/users', username]);
+    void this.router.navigate(['/cas/users', username]);
   }
 
   /**
@@ -296,7 +298,7 @@ export class UserList {
    * resteraient orphelins et laisseraient contourner le second facteur. Seuls les appareils de ce
    * titulaire sont comptés dans le message de confirmation et révoqués.
    *
-   * Si l'agent supprime SON propre compte, il est déconnecté au lieu de recharger la liste.
+   * Si l’utilisateur supprime SON propre compte, il est déconnecté au lieu de recharger la liste.
    */
   deleteAccount(account: TotpAccount): void {
     const relatedDevices = this.devices().filter((d) => d.principal === account.username);

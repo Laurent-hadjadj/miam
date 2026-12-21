@@ -18,7 +18,7 @@
  * restreinte dès l'entrée et se gère là où elle l'est déjà.
  *
  * Profils : `admin` (lecture, suppression, journal) et `consultation` (lecture seule).
- * Un agent dans aucun des groupes configurés n'obtient pas de session.
+ * Un utilisateur dans aucun des groupes configurés n'obtient pas de session.
  *
  * Les comparaisons de groupes se font sur le nom court (`CN=`), sans tenir compte de la casse :
  * la configuration peut donc citer un nom court ou un DN complet, et l'annuaire renvoyer l'un ou l'autre.
@@ -95,8 +95,8 @@ function parseGroupList(raw) {
 }
 
 /**
- * Profil le plus élevé couvert par les groupes de l'agent, ou `null` s'il n'est habilité à rien.
- * L'administrateur l'emporte sur la consultation si l'agent appartient aux deux groupes.
+ * Profil le plus élevé couvert par les groupes de l'utilisateur, ou `null` s'il n'est habilité à rien.
+ * L'administrateur l'emporte sur la consultation si l'utilisateur appartient aux deux groupes.
  *
  * @param {string[]} memberOf valeurs brutes de l'attribut de groupes (DN ou noms courts)
  * @param {{ adminGroups: string[], consultationGroups: string[] }} groupes noms courts normalisés (voir `parseGroupList`)

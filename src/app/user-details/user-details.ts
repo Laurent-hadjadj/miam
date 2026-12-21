@@ -17,6 +17,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { filter, switchMap } from 'rxjs';
 import { ConfirmService } from '../core/confirm.service';
 import { NotificationService } from '../core/notification.service';
@@ -28,22 +29,26 @@ import { SsoSessionService } from '../core/sso-session.service';
 import { TotpAccount, TrustedDevice, SsoSession } from '../core/models';
 
 /**
- * Fiche d'un utilisateur : ses comptes TOTP, ses appareils de confiance et ses sessions SSO, avec les
- * actions de déblocage (suppression du compte, révocation d'un appareil ou d'une session).
+ * Fiche d'un utilisateur : ses comptes TOTP, ses appareils de confiance et ses
+ * sessions SSO, avec les actions de déblocage (suppression du compte, révocation
+ * d'un appareil ou d'une session).
  *
- * Route : `users/:username` (protégée par `casAuthGuard`). L'identifiant est lu une seule fois dans
- * l'URL à la création (instantané de la route) : aller d'une fiche à une autre sans quitter la page ne
- * relit pas le paramètre. Aucune entrée ni sortie. Dépendances : les services d'accès à l'API actuator
- * (via le BFF), AccountAdminService (suppression en cascade), ConfirmService (confirmation),
- * NotificationService (résultat annoncé aux lecteurs d'écran), CasAuthService (profil, déconnexion).
+ * Route : `users/:username` (protégée par `casAuthGuard`). L'identifiant est lu
+ * une seule fois dans l'URL à la création (instantané de la route) : aller d'une
+ * fiche à une autre sans quitter la page ne relit pas le paramètre. Aucune
+ * entrée ni sortie. Dépendances : les services d'accès à l'API actuator (via le
+ * BFF), AccountAdminService (suppression en cascade), ConfirmService
+ * (confirmation), NotificationService (résultat annoncé aux lecteurs d'écran),
+ * CasAuthService (profil, déconnexion).
  *
- * Profil : l'administration voit les boutons de suppression et de révocation ; la consultation ne
- * voit que les données. Masquer ces boutons n'est qu'un confort, le BFF refuse de toute façon une
- * suppression hors profil administration (403).
+ * Profil : l'administration voit les boutons de suppression et de révocation ;
+ * la consultation ne voit que les données. Masquer ces boutons n'est qu'un
+ * confort, le BFF refuse de toute façon une suppression hors profil administration (403).
  *
- * Accessibilité : l'état de session du titre est rendu en couleur ET en forme (disque plein ou
- * contour vide) ET en texte réservé aux lecteurs d'écran ; chaque bouton d'action porte un nom
- * accessible explicite (l'emoji est masqué) ; les résultats passent par la zone live de Notification.
+ * Accessibilité : l'état de session du titre est rendu en couleur ET en forme
+ * (disque plein ou contour vide) ET en texte réservé aux lecteurs d'écran ;
+ * chaque bouton d'action porte un nom accessible explicite (l'emoji est
+ * masqué) ; les résultats passent par la zone live de Notification.
  */
 @Component({
   selector: 'app-user-details',
@@ -54,6 +59,7 @@ import { TotpAccount, TrustedDevice, SsoSession } from '../core/models';
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
+    MatTooltipModule,
   ],
   templateUrl: './user-details.html',
   styleUrl: './user-details.css',
@@ -95,9 +101,10 @@ export class UserDetails {
   }
 
   /**
-   * Relit en parallèle comptes, appareils et sessions de l'utilisateur. Chaque échec est annoncé
-   * séparément et laisse la liste correspondante telle quelle. L'indicateur de chargement s'arrête
-   * à la réponse de la requête des sessions (la dernière déclarée), sans attendre les deux autres.
+   * Relit en parallèle comptes, appareils et sessions de l'utilisateur. Chaque
+   * échec est annoncé séparément et laisse la liste correspondante telle quelle.
+   * L'indicateur de chargement s'arrête à la réponse de la requête des sessions
+   * (la dernière déclarée), sans attendre les deux autres.
    */
   reload(): void {
     const username = this.username();
@@ -123,15 +130,18 @@ export class UserDetails {
   }
 
   /**
-   * Supprime le compte TOTP après confirmation, avec tous les appareils de confiance de l'utilisateur.
+   * Supprime le compte TOTP après confirmation, avec tous les appareils de
+   * confiance de l'utilisateur.
    *
-   * Pourquoi en cascade : l'API Actuator ne supprime que par identifiant, donc TOUS les comptes TOTP de
-   * l'utilisateur ; ses appareils sont révoqués d'abord (voir `AccountAdminService`), sinon ils
-   * resteraient orphelins et laisseraient contourner le second facteur. Le message de confirmation
+   * Pourquoi en cascade : l'API Actuator ne supprime que par identifiant, donc
+   * TOUS les comptes TOTP de l'utilisateur ; ses appareils sont révoqués d'abord
+   * (voir `AccountAdminService`), sinon ils resteraient orphelins et
+   * laisseraient contourner le second facteur. Le message de confirmation
    * annonce le nombre d'appareils concernés.
    *
-   * Si l'agent supprime SON propre compte, le MFA ne pourrait plus revalider sa session : il est
-   * déconnecté tout de suite au lieu de recharger la page. Sinon la fiche est rechargée.
+   * Si l'utilisateur supprime SON propre compte, le MFA ne pourrait plus
+   * revalider sa session : il est déconnecté tout de suite au lieu de recharger
+   * la page. Sinon la fiche est rechargée.
    */
   deleteAccount(account: TotpAccount): void {
     const deviceCount = this.devices().length;
@@ -224,7 +234,7 @@ export class UserDetails {
 
   /** Retourne à la liste des utilisateurs (destination fixe, contrairement à l'historique du navigateur). */
   onBack(): void {
-    void this.router.navigate(['/users']);
+    void this.router.navigate(['/cas/users']);
   }
 
   /** Annonce un message dans la zone live `<output>` de NotificationService. */

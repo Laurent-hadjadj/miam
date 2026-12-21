@@ -62,14 +62,31 @@ export interface SsoSession {
   authenticated_services: Record<string, SsoSessionAuthenticatedService>;
 }
 
-/** Actions tracées dans le journal : suppression d'un compte TOTP, révocation d'un appareil de confiance ou d'une session SSO. */
-export type AuditAction = 'DELETE_TOTP_ACCOUNT' | 'REVOKE_TRUSTED_DEVICE' | 'REVOKE_SSO_SESSION';
+/**
+ * Actions tracées dans le journal : CAS (suppression d'un compte TOTP, révocation d'un appareil de confiance ou d'une
+ * session SSO) et privacyIDEA (suppression, désactivation, activation, remise à zéro du compteur d'échecs, retrait de
+ * l'assignation d'un jeton).
+ */
+export type AuditAction =
+  | 'DELETE_TOTP_ACCOUNT'
+  | 'REVOKE_TRUSTED_DEVICE'
+  | 'REVOKE_SSO_SESSION'
+  | 'PI_DELETE_TOKEN'
+  | 'PI_DISABLE_TOKEN'
+  | 'PI_ENABLE_TOKEN'
+  | 'PI_RESET_FAILCOUNT'
+  | 'PI_UNASSIGN_TOKEN';
+
+/** Service dont dépend l'action journalisée. */
+export type AuditSource = 'cas' | 'privacyidea';
 
 /** Journal d'activité du module BFF (server/app.js, table SQLite audit_log) - pas une forme CAS. */
 export interface AuditLogEntry {
   timestamp: string;
   actor: string;
   action: AuditAction;
+  /** Service concerné ; absent des réponses d'avant la 2.0.0, donc à lire comme `cas`. */
+  source?: AuditSource;
   target: string | null;
   /** Non renvoyé par le BFF (retiré de la réponse : clé d'appareil, TGT) ; conservé en base pour l'exploitation. */
   detail?: string | null;

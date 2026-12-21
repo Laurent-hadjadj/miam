@@ -9,10 +9,22 @@
       }
       <span class="spacer"></span>
       <nav class="toolbar-nav" aria-label="Navigation principale">
-      <a mat-button routerLink="/users" routerLinkActive="active-link" ariaCurrentWhenActive="page" title="Utilisateurs" aria-label="Utilisateurs">
+      @if (modules.hasSynthese) {
+        <a mat-button routerLink="/synthese" routerLinkActive="active-link" ariaCurrentWhenActive="page" title="Synthèse" aria-label="Synthèse">
+          <mat-icon aria-hidden="true">dashboard</mat-icon>
+          @if (!isCompact()) { Synthèse }
+        </a>
+      }
+      <a mat-button routerLink="/cas/users" routerLinkActive="active-link" ariaCurrentWhenActive="page" title="Utilisateurs" aria-label="Utilisateurs">
         <mat-icon aria-hidden="true">people</mat-icon>
         @if (!isCompact()) { Utilisateurs }
       </a>
+      @if (modules.has('privacyidea')) {
+        <a mat-button routerLink="/privacyidea" routerLinkActive="active-link" ariaCurrentWhenActive="page" title="privacyIDEA" aria-label="privacyIDEA">
+          <mat-icon aria-hidden="true">key</mat-icon>
+          @if (!isCompact()) { privacyIDEA }
+        </a>
+      }
       <a mat-button routerLink="/journal" routerLinkActive="active-link" ariaCurrentWhenActive="page" title="Journal" aria-label="Journal">
         <mat-icon aria-hidden="true">history</mat-icon>
         @if (!isCompact()) { Journal }
@@ -23,7 +35,7 @@
       </a>
       </nav>
       <app-theme-switch></app-theme-switch>
-      <span class="username" [class.compact]="isCompact()"><span class="visually-hidden">Agent connecté : </span>{{ authService.username() }}</span>
+      <span class="username" [class.compact]="isCompact()"><span class="visually-hidden">Utilisateur connecté : </span>{{ authService.username() }}</span>
       @if (authService.role() === 'consultation') {
         @if (isCompact()) {
           <span class="visually-hidden">Profil consultation, lecture seule</span>

@@ -19,10 +19,12 @@ import { ResponsiveService } from '../core/responsive.service';
  * "small" = une seule pastille (cible tactile 44x44), au-delà = les deux
  * pastilles côte à côte.
  *
- * Aucune entrée ni sortie ; dépend de ThemeService (état et cookie du thème) et de ResponsiveService
- * (palier). Le bouton est un interrupteur (`role="switch"`) dont l'état « coché » signifie « thème
- * orange actif » et dont le nom accessible est fixe (« Thème orange ») ; l'action est précisée par
- * `title`. Les pastilles sont décoratives (`aria-hidden`) : couleur et forme ne portent pas seules le sens.
+ * Aucune entrée ni sortie ; dépend de ThemeService (état et cookie du thème) et
+ * de ResponsiveService (palier). Le bouton est un interrupteur (`role="switch"`)
+ * dont l'état « coché » signifie « thème orange actif » et dont le nom
+ * accessible est fixe (« Thème orange ») ; l'action est précisée par `title`.
+ * Les pastilles sont décoratives (`aria-hidden`) : couleur et forme ne portent
+ * pas seules le sens.
  */
 @Component({
   selector: 'app-theme-switch',

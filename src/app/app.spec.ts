@@ -51,11 +51,11 @@ describe('App', () => {
     expect(root.querySelector('app-footer')).not.toBeNull();
   });
 
-  it('connecté : barre d\'outils avec logo, navigation, nom de l\'agent et bascule de thème', () => {
+  it('connecté : barre d\'outils avec logo, navigation, nom de l\'utilisateur et bascule de thème', () => {
     const { root } = create(true);
     expect(root.querySelector('mat-toolbar img.toolbar-logo')?.getAttribute('src')).toBe('images/logo-horizontal.svg');
     expect(root.querySelector('.toolbar-title')?.textContent).toContain('Administration TOTP');
-    expect(root.querySelector('.username')?.textContent?.trim()).toBe('Agent connecté : alice');
+    expect(root.querySelector('.username')?.textContent?.trim()).toBe('Utilisateur connecté : alice');
     expect(root.querySelector('mat-toolbar app-theme-switch')).not.toBeNull();
     expect(root.querySelectorAll('mat-toolbar a')).toHaveLength(3);
   });

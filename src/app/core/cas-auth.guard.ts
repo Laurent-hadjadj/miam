@@ -25,7 +25,7 @@ import { CasAuthService } from './cas-auth.service';
  * (bouton "Se connecter"), jamais automatiquement : un accès direct à une
  * page protégée sans session renvoie simplement vers l'accueil.
  *
- * @returns `true` si l'agent est connecté (tous profils), sinon l'`UrlTree` de l'accueil.
+ * @returns `true` si l'utilisateur est connecté (tous profils), sinon l'`UrlTree` de l'accueil.
  */
 export const casAuthGuard: CanActivateFn = () => {
   const auth = inject(CasAuthService);

@@ -1,0 +1,58 @@
+<article class="synthese" aria-labelledby="titre-synthese">
+  <h1 id="titre-synthese">Synthèse</h1>
+  <p class="intro">
+    Vue d'ensemble des services de double authentification gérés par MIAM. Choisissez un service pour accéder à sa gestion.
+  </p>
+
+  <div class="cartes">
+    <section class="carte" aria-labelledby="titre-carte-cas">
+      <h2 id="titre-carte-cas"><mat-icon aria-hidden="true">verified_user</mat-icon> CAS (Apereo)</h2>
+      <dl class="compteurs">
+        <div>
+          <dt>Comptes TOTP</dt>
+          <dd data-testid="compteur-cas-comptes" [class.erreur]="comptes().statut === 'erreur'">{{ texte(comptes()) }}</dd>
+        </div>
+        <div>
+          <dt>Appareils de confiance</dt>
+          <dd data-testid="compteur-cas-appareils" [class.erreur]="appareils().statut === 'erreur'">{{ texte(appareils()) }}</dd>
+        </div>
+        <div>
+          <dt>Sessions SSO</dt>
+          <dd data-testid="compteur-cas-sessions" [class.erreur]="sessionsSso().statut === 'erreur'">{{ texte(sessionsSso()) }}</dd>
+        </div>
+      </dl>
+      <a mat-flat-button routerLink="/cas/users" data-testid="ouvrir-cas">
+        <mat-icon aria-hidden="true">people</mat-icon>
+        Gérer CAS
+      </a>
+    </section>
+
+    @if (modules.has('privacyidea')) {
+      <section class="carte" aria-labelledby="titre-carte-pi">
+        <h2 id="titre-carte-pi"><mat-icon aria-hidden="true">key</mat-icon> privacyIDEA</h2>
+        <dl class="compteurs">
+          <div>
+            <dt>Jetons</dt>
+            <dd data-testid="compteur-pi-jetons" [class.erreur]="piJetons().statut === 'erreur'">{{ texte(piJetons()) }}</dd>
+          </div>
+          <div>
+            <dt>Jetons désactivés</dt>
+            <dd data-testid="compteur-pi-desactives" [class.erreur]="piDesactives().statut === 'erreur'">{{ texte(piDesactives()) }}</dd>
+          </div>
+          <div>
+            <dt>Jetons non assignés</dt>
+            <dd data-testid="compteur-pi-non-assignes" [class.erreur]="piNonAssignes().statut === 'erreur'">{{ texte(piNonAssignes()) }}</dd>
+          </div>
+          <div>
+            <dt>Défis en cours</dt>
+            <dd data-testid="compteur-pi-defis" [class.erreur]="piDefis().statut === 'erreur'">{{ texte(piDefis()) }}</dd>
+          </div>
+        </dl>
+        <a mat-flat-button routerLink="/privacyidea/tokens" data-testid="ouvrir-privacyidea">
+          <mat-icon aria-hidden="true">key</mat-icon>
+          Gérer privacyIDEA
+        </a>
+      </section>
+    }
+  </div>
+</article>

@@ -23,31 +23,42 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { NotificationService } from '../core/notification.service';
 import { AuditLogService } from '../core/audit-log.service';
 import { AuditLogEntry, AuditAction } from '../core/models';
+import { ModulesService } from '../core/modules.service';
 
 /** Taille de page initiale du tableau (première valeur de `pageSizeOptions`). */
 const DEFAULT_PAGE_SIZE = 25;
+
+type SortDirection = '' | 'asc' | 'desc';
 
 /** Libellés français affichés pour chaque code d'action du journal. */
 const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   DELETE_TOTP_ACCOUNT: 'Suppression compte TOTP',
   REVOKE_TRUSTED_DEVICE: 'Révocation appareil de confiance',
   REVOKE_SSO_SESSION: 'Révocation session SSO',
+  PI_DELETE_TOKEN: 'Suppression jeton privacyIDEA',
+  PI_DISABLE_TOKEN: 'Désactivation jeton privacyIDEA',
+  PI_ENABLE_TOKEN: 'Activation jeton privacyIDEA',
+  PI_RESET_FAILCOUNT: 'Remise à zéro des échecs (privacyIDEA)',
+  PI_UNASSIGN_TOKEN: 'Retrait d\'assignation jeton privacyIDEA',
 };
 
 /**
  * Journal d'activité du module BFF (server/app.js, SQLite) : qui a supprimé quel
  * compte TOTP / appareil / session, et quand. Page dédiée (pas un onglet de
- * la page de gestion) avec deux filtres indépendants - l'agent qui a agi et
+ * la page de gestion) avec deux filtres indépendants - l'utilisateur qui a agi et
  * le compte qui a subi l'action ne sont pas la même recherche.
  *
- * Route : `journal` (voir app.routes.ts), accessible aux profils administration et consultation
- * (`casAuthGuard`) : le BFF ne renvoie ni identifiant de session ni clé d'appareil (champ `detail` retiré),
- * seulement l'agent, l'action, le compte concerné et l'heure. Aucune entrée ni sortie. Dépendances :
- * AuditLogService (lecture), NotificationService (échec de chargement), Router (lien vers un compte).
+ * Route : `journal` (voir app.routes.ts), accessible aux profils administration
+ * et consultation (`casAuthGuard`) : le BFF ne renvoie ni identifiant de session
+ * ni clé d'appareil (champ `detail` retiré), seulement l'utilisateur, l'action,
+ * le compte concerné et l'heure. Aucune entrée ni sortie. Dépendances :
+ * AuditLogService (lecture), NotificationService (échec de chargement),
+ * Router (lien vers un compte).
  *
- * Lecture seule : le journal est chargé en entier une fois, puis filtré, trié et paginé côté navigateur
- * (pas de nouvel appel réseau lors d'un filtre, tri ou changement de page). L'identifiant des agents
- * et des comptes est une donnée personnelle (RGPD) : la durée de conservation est gérée par le BFF
+ * Lecture seule : le journal est chargé en entier une fois, puis filtré, trié et
+ * paginé côté navigateur (pas de nouvel appel réseau lors d'un filtre, tri ou
+ * changement de page). L'identifiant des utilisateurs et des comptes est une
+ * donnée personnelle (RGPD) : la durée de conservation est gérée par le BFF
  * et annoncée dans la page d'informations.
  */
 @Component({
@@ -70,10 +81,11 @@ export class Journal {
   private readonly auditLogService = inject(AuditLogService);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
+  private readonly modules = inject(ModulesService);
 
   /** Vrai pendant le chargement : affiche l'indicateur et marque le tableau `aria-busy`. */
   readonly loading = signal(false);
-  /** Texte saisi dans le filtre « agent » (celui qui a agi). */
+  /** Texte saisi dans le filtre « utilisateur » (celui qui a agi). */
   readonly actorFilter = signal('');
   /** Texte saisi dans le filtre « compte concerné » (celui qui a subi l'action). */
   readonly targetFilter = signal('');
@@ -104,10 +116,10 @@ export class Journal {
   });
 
   /** Tri : état de direction pour chaque colonne. */
-  private readonly sortTimestamp = signal<'asc' | 'desc' | ''>('desc');
-  private readonly sortActor = signal<'asc' | 'desc' | ''>('');
-  private readonly sortAction = signal<'asc' | 'desc' | ''>('');
-  private readonly sortTarget = signal<'asc' | 'desc' | ''>('');
+  private readonly sortTimestamp = signal<SortDirection>('desc');
+  private readonly sortActor = signal<SortDirection>('');
+  private readonly sortAction = signal<SortDirection>('');
+  private readonly sortTarget = signal<SortDirection>('');
 
   /**
    * Nombre d'actions par motif (suppression TOTP, révocation d'appareil, fermeture de session SSO),
@@ -115,7 +127,11 @@ export class Journal {
    */
   readonly actionCounts = computed(() => {
     const entries = this.filteredEntries();
-    return (Object.keys(AUDIT_ACTION_LABELS) as AuditAction[]).map((action) => ({
+    // Les motifs privacyIDEA n'apparaissent que si le module est déployé : sinon cinq tuiles resteraient à zéro.
+    const actions = (Object.keys(AUDIT_ACTION_LABELS) as AuditAction[]).filter(
+      (action) => !action.startsWith('PI_') || this.modules.has('privacyidea'),
+    );
+    return actions.map((action) => ({
       action,
       label: AUDIT_ACTION_LABELS[action],
       count: entries.filter((e) => e.action === action).length,
@@ -142,7 +158,11 @@ export class Journal {
         } else if (typeof aVal === 'number' && typeof bVal === 'number') {
           cmp = aVal - bVal;
         } else {
-          cmp = String(aVal ?? '').localeCompare(String(bVal ?? ''), 'fr', { sensitivity: 'base' });
+          cmp = (JSON.stringify(aVal ?? '') ?? '').localeCompare(
+            JSON.stringify(bVal ?? '') ?? '',
+            'fr',
+            { sensitivity: 'base' },
+          );
         }
 
         return sortDir === 'asc' ? cmp : -cmp;
@@ -172,7 +192,12 @@ export class Journal {
   });
 
   /** Colonnes du tableau, dans l'ordre d'affichage. */
-  readonly columns = ['timestamp', 'actor', 'action', 'target'];
+  readonly columns = ['timestamp', 'actor', 'source', 'action', 'target'];
+
+  /** Libellé du service d'une entrée ; les entrées d'avant la 2.0.0 n'ont pas de source : c'est CAS. */
+  sourceLabel(entry: AuditLogEntry): string {
+    return entry.source === 'privacyidea' ? 'privacyIDEA' : 'CAS';
+  }
 
   /** Charge le journal dès la création du composant. */
   constructor() {
@@ -224,9 +249,9 @@ export class Journal {
       else if (column === 'action') this.sortAction.set('');
       else this.sortTarget.set('');
     } else {
-      if (column === 'timestamp') this.sortTimestamp.set('asc');
-      else if (column === 'actor') this.sortActor.set('asc');
-      else if (column === 'action') this.sortAction.set('asc');
+      if (column === 'timestamp') { this.sortTimestamp.set('asc'); }
+      else if (column === 'actor') { this.sortActor.set('asc'); }
+      else if (column === 'action') { this.sortAction.set('asc'); }
       else this.sortTarget.set('asc');
     }
   }
@@ -251,7 +276,7 @@ export class Journal {
     return dir !== '';
   }
 
-  /** Applique le filtre « agent » et revient à la première page (sinon la page courante pourrait être vide). */
+  /** Applique le filtre « utilisateur » et revient à la première page (sinon la page courante pourrait être vide). */
   onActorFilter(value: string): void {
     this.actorFilter.set(value);
     this.pageIndex.set(0);
@@ -271,7 +296,7 @@ export class Journal {
 
   /** Ouvre la fiche (`/users/<identifiant>`) du compte concerné par une entrée. */
   viewTarget(username: string): void {
-    void this.router.navigate(['/users', username]);
+    void this.router.navigate(['/cas/users', username]);
   }
 
   /** Libellé français d'un code d'action ; un code inconnu (version plus récente du BFF) est affiché tel quel. */

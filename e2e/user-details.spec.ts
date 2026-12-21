@@ -10,16 +10,16 @@
  */
 
 /**
- * Page de gestion, aperçu d'un agent (`/users/<agent>`) : ses comptes, appareils et sessions.
+ * Page de gestion, aperçu d'un utilisateur (`/users/<utilisateur>`) : ses comptes, appareils et sessions.
  *
  * Contrats vérifiés :
- * - dates affichées au format `dd/MM/yyyy HH:mm` (et non en ISO brut), pastille verte seulement si l'agent a
+ * - dates affichées au format `dd/MM/yyyy HH:mm` (et non en ISO brut), pastille verte seulement si l'utilisateur a
  *   une session SSO active, retour à la liste ;
  * - supprimer le compte révoque aussi les appareils déjà chargés sur la page ;
  * - supprimer son propre compte déconnecte l'application.
  *
- * Contrairement à la liste, l'aperçu appelle des adresses FILTRÉES par agent
- * (`/api/<ressource>/<agent>`) que `mockActuator` ne couvre pas : chaque test les déclare lui-même.
+ * Contrairement à la liste, l'aperçu appelle des adresses FILTRÉES par utilisateur
+ * (`/api/<ressource>/<utilisateur>`) que `mockActuator` ne couvre pas : chaque test les déclare lui-même.
  */
 
 import { expect, test } from '@playwright/test';
@@ -44,7 +44,7 @@ test.describe('Page de gestion - aperçu utilisateur', () => {
       route.fulfill({ contentType: 'application/json', body: JSON.stringify({ activeSsoSessions: [session] }) }),
     );
 
-    await page.goto('/users/alice.martin');
+    await page.goto('/cas/users/alice.martin');
 
     await expect(page.getByRole('heading', { name: 'alice.martin' })).toBeVisible();
     // Format dd/MM/yyyy HH:mm (fr-FR) - pas la chaîne ISO brute.
@@ -54,7 +54,7 @@ test.describe('Page de gestion - aperçu utilisateur', () => {
     await expect(page.locator('h1 .status-dot')).toHaveClass(/active/);
 
     await page.getByRole('button', { name: 'Retour' }).click();
-    await expect(page).toHaveURL('/users');
+    await expect(page).toHaveURL('/cas/users');
   });
 
   test("sans session active, la pastille reste grise", async ({ page }) => {
@@ -70,7 +70,7 @@ test.describe('Page de gestion - aperçu utilisateur', () => {
       route.fulfill({ contentType: 'application/json', body: JSON.stringify({ activeSsoSessions: [] }) }),
     );
 
-    await page.goto('/users/bob.bernard');
+    await page.goto('/cas/users/bob.bernard');
 
     await expect(page.getByRole('heading', { name: 'bob.bernard' })).toBeVisible();
     await expect(page.locator('h1 .status-dot')).not.toHaveClass(/active/);
@@ -106,7 +106,7 @@ test.describe('Page de gestion - aperçu utilisateur', () => {
       return route.fallback();
     });
 
-    await page.goto('/users/alice.martin');
+    await page.goto('/cas/users/alice.martin');
     await page.getByRole('button', { name: 'Supprimer' }).click();
     await confirmDialog(page);
 
@@ -133,7 +133,7 @@ test.describe('Page de gestion - aperçu utilisateur', () => {
       route.fulfill({ contentType: 'application/json', body: JSON.stringify({ activeSsoSessions: [] }) }),
     );
 
-    await page.goto('/users/sophie.petite-coeur');
+    await page.goto('/cas/users/sophie.petite-coeur');
     await page.getByRole('button', { name: 'Supprimer' }).click();
     await confirmDialog(page);
 

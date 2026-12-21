@@ -31,4 +31,19 @@ describe('SearchBar', () => {
 
     expect(emitted).toEqual(['alice', '']);
   });
+
+  it('le libellé par défaut est « Rechercher un utilisateur », et peut être remplacé', async () => {
+    const defaut = TestBed.createComponent(SearchBar);
+    await defaut.whenStable();
+    const champ = (defaut.nativeElement as HTMLElement).querySelector('input') as HTMLInputElement;
+    expect(champ.getAttribute('aria-label')).toBe('Rechercher un utilisateur');
+    expect(champ.placeholder).toBe('Rechercher un utilisateur');
+
+    const perso = TestBed.createComponent(SearchBar);
+    perso.componentRef.setInput('label', 'Rechercher un numéro de série');
+    await perso.whenStable();
+    const champPerso = (perso.nativeElement as HTMLElement).querySelector('input') as HTMLInputElement;
+    expect(champPerso.getAttribute('aria-label')).toBe('Rechercher un numéro de série');
+    expect(champPerso.placeholder).toBe('Rechercher un numéro de série');
+  });
 });

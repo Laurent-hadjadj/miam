@@ -34,7 +34,7 @@ interface Data {
  * accessibilité des boutons et de la pastille de session, et les trois actions (suppression en
  * cascade du compte, révocation d'un appareil, révocation d'une session) avec confirmation, échec et
  * rechargement. Le BFF est simulé par `HttpTestingController` ; `ConfirmService.ask` et
- * `NotificationService.show` sont espionnés pour piloter la réponse de l'agent et lire les messages.
+ * `NotificationService.show` sont espionnés pour piloter la réponse de l'utilisateur et lire les messages.
  */
 describe('UserDetails', () => {
   let http: HttpTestingController;
@@ -44,14 +44,14 @@ describe('UserDetails', () => {
   let role: 'admin' | 'consultation' = 'admin';
 
   /**
-   * Ouvre la fiche de « alice », ouvre une session d'agent du profil courant (`role`) puis répond au
-   * chargement initial. `currentUser` est l'agent connecté : le passer égal au compte visé permet de
+   * Ouvre la fiche de « alice », ouvre une session d'utilisateur du profil courant (`role`) puis répond au
+   * chargement initial. `currentUser` est l'utilisateur connecté : le passer égal au compte visé permet de
    * tester la suppression de son propre compte.
    */
   function setup(data: Data = {}, currentUser: string | null = null) {
     sessionStorage.clear();
-    // Session toujours présente : le profil détermine les boutons visibles. 'agent.test' n'est le titulaire d'aucun compte des tests.
-    sessionStorage.setItem('totp-admin-cas-session', JSON.stringify({ username: currentUser ?? 'agent.test', role }));
+    // Session toujours présente : le profil détermine les boutons visibles. 'utilisateur.test' n'est le titulaire d'aucun compte des tests.
+    sessionStorage.setItem('totp-admin-cas-session', JSON.stringify({ username: currentUser ?? 'utilisateur.test', role }));
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -109,7 +109,7 @@ describe('UserDetails', () => {
     setup({ accounts: [account('alice')], devices: [device('alice')], sessions: [ssoSession('alice')] });
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('.btn-delete')).toBeNull();
+    expect(root.querySelector('.danger')).toBeNull();
     expect(root.querySelectorAll('.entry-row')).toHaveLength(3);
   });
 
@@ -129,10 +129,11 @@ describe('UserDetails', () => {
     setup({ accounts: [account('alice')], devices: [device('alice')], sessions: [ssoSession('alice')] });
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
-    const labels = Array.from(root.querySelectorAll('.entry-row button')).map((b) => b.textContent?.trim());
-    expect(labels).toEqual(['🗑️ Supprimer', '🗑️ Révoquer', '🗑️ Révoquer']);
+    // Icônes seules (nom porté par aria-label et par l'infobulle) : suppression d'un compte, révocation d'un appareil et d'une session.
+    const icones = Array.from(root.querySelectorAll('.entry-row button mat-icon')).map((i) => i.textContent?.trim());
+    expect(icones).toEqual(['delete', 'phonelink_erase', 'logout']);
     expect(root.querySelector('h1 .status-dot')?.classList).toContain('active');
-    // Nom accessible explicite (l'emoji est masqué) et état de session aussi en texte, pas seulement en couleur.
+    // Nom accessible explicite (l'icône est masquée) et état de session aussi en texte, pas seulement en couleur.
     const names = Array.from(root.querySelectorAll('.entry-row button')).map((b) => b.getAttribute('aria-label'));
     expect(names).toEqual([
       'Supprimer le compte TOTP Poste alice',
@@ -148,7 +149,7 @@ describe('UserDetails', () => {
 
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     (root.querySelector('button') as HTMLButtonElement).click();
-    expect(navigate).toHaveBeenCalledWith(['/users']);
+    expect(navigate).toHaveBeenCalledWith(['/cas/users']);
   });
 
   it('signale les échecs de chargement', () => {
@@ -178,7 +179,7 @@ describe('UserDetails', () => {
     const component = setup();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     component.onBack();
-    expect(navigate).toHaveBeenCalledWith(['/users']);
+    expect(navigate).toHaveBeenCalledWith(['/cas/users']);
   });
 
   it('liste les applications d\'une session', () => {
@@ -266,7 +267,7 @@ describe('UserDetails', () => {
     expect(logout).toHaveBeenCalled();
   });
 
-  it('révoquer la session d\'un autre utilisateur ne déconnecte pas l\'agent', () => {
+  it('révoquer la session d\'un autre utilisateur ne déconnecte pas l\'utilisateur', () => {
     const component = setup({ sessions: [ssoSession('bob')] }, 'admin');
     const logout = vi.spyOn(TestBed.inject(CasAuthService), 'logout').mockImplementation(() => undefined);
     vi.spyOn(ConfirmService.prototype, 'ask').mockReturnValue(of(true));

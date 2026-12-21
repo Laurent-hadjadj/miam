@@ -16,6 +16,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { CasAuthService } from '../core/cas-auth.service';
+import { ModulesService } from '../core/modules.service';
 import { ThemeService } from '../core/theme.service';
 import { AppBreakpoint, ResponsiveService } from '../core/responsive.service';
 import { BrandHeader } from '../brand-header/brand-header';
@@ -65,6 +66,7 @@ const VERTICAL_LOGO_SIZE_CLASS: Record<AppBreakpoint, string> = {
 export class Home implements OnInit {
   private readonly authService = inject(CasAuthService);
   private readonly router = inject(Router);
+  private readonly modules = inject(ModulesService);
   private readonly themeService = inject(ThemeService);
   private readonly responsiveService = inject(ResponsiveService);
 
@@ -85,15 +87,17 @@ export class Home implements OnInit {
 
   /**
    * Trois cas, dans l'ordre :
-   * 1. une session existe déjà : redirection immédiate vers `/users` ;
+   * 1. une session existe déjà : redirection immédiate vers la page d'arrivée
+   * (`/cas/users`, ou `/synthese` quand plusieurs modules sont déployés) ;
    * 2. pas de paramètre `ticket` dans l'URL : simple affichage de l'accueil ;
-   * 3. retour de CAS avec un ticket : validation par le BFF, puis `/users` en cas de succès, sinon
-   *    un message d'erreur. Le message distingue l'accès refusé (compte sans profil MIAM) de l'échec
-   *    de validation (ticket invalide ou autre erreur).
+   * 3. retour de CAS avec un ticket : validation par le BFF, puis la page
+   * d'arrivée en cas de succès, sinon un message d'erreur. Le message distingue
+   * l'accès refusé (compte sans profil MIAM) de l'échec de validation (ticket
+   * invalide ou autre erreur).
    */
   ngOnInit(): void {
     if (this.authService.isAuthenticated()) {
-      void this.router.navigateByUrl('/users');
+      void this.router.navigateByUrl(this.modules.landingUrl());
       return;
     }
 
@@ -110,7 +114,7 @@ export class Home implements OnInit {
     this.authService.validateTicket(ticket).subscribe((result) => {
       this.validating.set(false);
       if (result === 'ok') {
-        void this.router.navigateByUrl('/users');
+        void this.router.navigateByUrl(this.modules.landingUrl());
       } else if (result === 'non-habilite') {
         this.error.set(
           "Accès refusé : votre compte est authentifié mais n'est habilité à aucun profil de MIAM. Contactez l'administrateur de l'application.",
@@ -124,8 +128,9 @@ export class Home implements OnInit {
   }
 
   /**
-   * Efface l'éventuel message d'erreur puis redirige vers l'écran de connexion CAS (avec MFA). Le
-   * navigateur quitte l'application : aucune suite n'est exécutée ici.
+   * Efface l'éventuel message d'erreur puis redirige vers l'écran de connexion
+   * CAS (avec MFA). Le navigateur quitte l'application : aucune suite n'est
+   * exécutée ici.
    */
   login(): void {
     this.error.set(null);
