@@ -1,0 +1,68 @@
+# Environnement de test MIAM :
+# MongoDB + CAS 7.3.9 + MIAM (privacyIDEA en option, voir ../../privacyidea).
+# NE PAS UTILISER EN PRODUCTION (comptes statiques, HTTP, secrets de
+# démonstration).
+
+# Détail : docs/developpement/environnement-test-docker.md
+name: miam-test
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  cas:
+    image: eclipse-temurin:21-jre
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    command: ["java", "-Dcas.standalone.configurationDirectory=/etc/cas/config", "-jar", "/opt/cas/cas.war"]
+    ports:
+      - '127.0.0.1:${CAS_PORT:-8083}:8083'
+    volumes:
+      # Le war CAS 7.3.9 (ou 6.6.15.2) est celui que vous avez compilé :
+      # il n'est jamais copié dans le dépôt (CAS_WAR_PATH dans .env).
+      - ${CAS_WAR_PATH:?renseigner CAS_WAR_PATH dans .env}:/opt/cas/cas.war:ro
+      - ./cas/config:/etc/cas/config:ro
+      - ./cas/services:/etc/cas/services:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs -u svc-miam-test:Actuator-Test-1 http://127.0.0.1:8083/sso/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 90s
+
+  miam:
+    build:
+      context: ../..
+    depends_on:
+      cas:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${MIAM_PORT:-8081}:80'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    # Valeurs de test prêtes à l'emploi dans miam.env ;
+    #.env (ignoré par git) peut y ajouter ou remplacer des variables.
+    env_file:
+      - miam.env
+    environment:
+      MIAM_MODULES: ${MIAM_MODULES:-cas}
+      PRIVACYIDEA_BASE_URL: ${PRIVACYIDEA_BASE_URL:-http://host.docker.internal:18080}
+      PRIVACYIDEA_USERNAME: ${PRIVACYIDEA_USERNAME:-}
+      PRIVACYIDEA_PASSWORD: ${PRIVACYIDEA_PASSWORD:-}
+      PRIVACYIDEA_REALM: ${PRIVACYIDEA_REALM:-}
+      CAS_PUBLIC_ORIGIN: http://localhost:${CAS_PORT:-8083}
+    volumes:
+      - miam-audit-log:/app/server/data
+
+volumes:
+  mongo-data:
+  miam-audit-log:

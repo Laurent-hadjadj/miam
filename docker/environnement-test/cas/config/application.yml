@@ -1,0 +1,81 @@
+# ================================================================================
+# application.yml CAS prêt à l'emploi pour l'ENVIRONNEMENT DE TEST de MIAM.
+# NE PAS UTILISER EN PRODUCTION : comptes statiques, HTTP sans TLS,
+# chiffrement désactivé, secrets publics.
+#
+# Les chemins et l'adresse de MongoDB se règlent par variables d'environnement,
+# avec des valeurs par défaut adaptées au conteneur Docker de ce dossier. Pour un
+# CAS lancé directement sur votre poste, par exemple :
+#
+#  CAS_TEST_CONFIG_DIR=/chemin/cas/config CAS_TEST_SERVICES_DIR=/chemin/cas
+#  /services \
+#  MONGO_HOST=127.0.0.1 java -Dcas.standalone.configurationDirectory=/chemin/cas
+#   /config -jar cas.war
+#
+# Modules CAS 7.3.x (6.6.x) nécessaires dans votre build :
+# voir docs/developpement/environnement-test-docker.md.
+# ================================================================================
+
+server.port: 8083
+server.ssl.enabled: false
+server.servlet.context-path: /sso
+cas.server.tomcat.httpProxy.enabled: false
+cas.server.tomcat.http:
+  - enabled: false
+# Adresse de CAS vue du NAVIGATEUR.
+cas.server.name: http://localhost:8083
+cas.server.prefix: ${cas.server.name}/sso
+
+# --- Comptes de test (identifiant::mot de passe), tous fictifs ---
+cas.authn.accept.users: sophie.petit-coeur::MotDePasse-Test-1,marc.lecoq::MotDePasse-Test-2
+# Attribut memberOf par utilisateur : sophie = administrateur MIAM,
+# marc = consultation.
+cas.authn.attribute-repository.json[0].location: file:${CAS_TEST_CONFIG_DIR:/etc/cas/config}/attributs-test.json
+
+cas.tgc.secure: false
+cas.tgc.same-site-policy: Lax
+cas.tgc.crypto.enabled: false
+cas.webflow.crypto.enabled: false
+
+# --- MFA TOTP (Google Authenticator) et appareils de confiance,
+#     stockés dans MongoDB ---
+cas.authn.mfa.gauth.crypto.enabled: false
+cas.authn.mfa.trusted.crypto.enabled: false
+cas.authn.mfa.trusted.core.device-registration-enabled: true
+cas.authn.mfa.trusted.core.auto-assign-device-name: false
+cas.authn.mfa.trusted.device-fingerprint.cookie.secure: false
+cas.authn.mfa.trusted.device-fingerprint.cookie.same-site-policy: Lax
+CasFeatureModule.MultifactorAuthenticationTrustedDevices.mongo.enabled: true
+CasFeatureModule.GoogleAuthenticator.mongo.enabled: true
+cas.authn.mfa.trusted.mongo.client-uri: mongodb://${MONGO_HOST:mongo}:${MONGO_PORT:27017}/cas_trusted
+cas.authn.mfa.gauth.mongo.client-uri: mongodb://${MONGO_HOST:mongo}:${MONGO_PORT:27017}/cas_gauth
+# Déclencheur : tout compte portant memberOf passe par le TOTP (nécessite
+# cas-server-core-scripting).
+cas.authn.mfa.groovy-script.location: file:${CAS_TEST_CONFIG_DIR:/etc/cas/config}/mfa-trigger.groovy
+cas.authn.mfa.gauth.core.issuer: MIAM-Test
+cas.authn.mfa.gauth.core.label: MIAM-Test
+cas.authn.mfa.gauth.core.code-digits: 6
+cas.authn.mfa.gauth.core.time-step-size: 30
+cas.authn.mfa.gauth.core.window-size: 3
+
+# --- Fichier de service MIAM-999.json (voir cas/services) ---
+cas.service-registry.json.location: file:${CAS_TEST_SERVICES_DIR:/etc/cas/services}
+cas.service-registry.json.watcher-enabled: true
+cas.sso.services.allow-missing-service-parameter: true
+cas.logout.follow-service-redirects: true
+cas.ticket.tgt.primary.max-time-to-live-in-seconds: PT8H
+cas.ticket.tgt.primary.time-to-kill-in-seconds: PT2H
+
+# --- API Actuator utilisée par MIAM (HTTP Basic, compte technique =
+#     ACTUATOR_USERNAME / ACTUATOR_PASSWORD) ---
+management.endpoints.web.exposure.include: info,health,statistics,ssoSessions,gauthCredentialRepository,multifactorTrustedDevices
+management.endpoint.info.enabled: true
+management.endpoint.health.enabled: true
+management.endpoint.statistics.enabled: true
+management.endpoint.ssoSessions.enabled: true
+management.endpoint.gauthCredentialRepository.enabled: true
+management.endpoint.multifactorTrustedDevices.enabled: true
+cas.monitor.endpoints.endpoint.defaults.access: AUTHENTICATED
+spring.security.user.name: svc-miam-test
+spring.security.user.password: Actuator-Test-1
+spring.security.user.roles: admin

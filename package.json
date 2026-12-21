@@ -1,6 +1,6 @@
 {
   "name": "miam",
-  "version": "1.3.2",
+  "version": "2.0.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -9,6 +9,7 @@
     "test": "ng test --watch=false",
     "test:coverage": "ng test --watch=false --coverage",
     "e2e": "playwright test",
+    "e2e:stack": "playwright test --config=playwright.stack.config.ts",
     "e2e:visuel": "playwright test --config=playwright.visuel.config.ts",
     "e2e:rapport": "playwright show-report",
     "bff": "node --env-file-if-exists=.env server/index.js",
