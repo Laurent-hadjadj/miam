@@ -47,6 +47,7 @@
     </output>
   }
 
+  <app-pi-tabs>
   <table mat-table [dataSource]="tokens()" class="data-table" aria-label="Jetons privacyIDEA">
     <ng-container matColumnDef="serial">
       <th mat-header-cell *matHeaderCellDef class="sortable" [class.sorted]="ariaSort('serial') !== 'none'" [attr.aria-sort]="ariaSort('serial')" (click)="toggleSort('serial')">
@@ -157,4 +158,5 @@
     (page)="onPage($event)"
     aria-label="Pagination des jetons"
   ></mat-paginator>
+  </app-pi-tabs>
 </section>

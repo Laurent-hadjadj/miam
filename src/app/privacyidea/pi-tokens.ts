@@ -9,6 +9,7 @@
  *  https://www.gnu.org/licenses/agpl-3.0.html
  */
 
+import { PiTabs } from './pi-tabs';
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -37,7 +38,7 @@ export type PiTokenStatus = 'all' | 'active' | 'disabled' | 'unassigned';
 @Component({
   selector: 'app-pi-tokens',
   standalone: true,
-  imports: [DatePipe, MatTableModule, MatPaginatorModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule, SearchBar],
+  imports: [DatePipe, MatTableModule, MatPaginatorModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule, SearchBar, PiTabs],
   templateUrl: './pi-tokens.html',
   styleUrl: './pi-table.css',
 })

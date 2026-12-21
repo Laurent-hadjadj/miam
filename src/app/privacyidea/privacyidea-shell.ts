@@ -10,29 +10,20 @@
  */
 
 import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { MatTabsModule } from '@angular/material/tabs';
+import { RouterOutlet } from '@angular/router';
 
 /**
- * Cadre des pages privacyIDEA : une barre d'onglets (jetons, défis en cours,
- * journal d'audit) au-dessus de la page routée. Le contenu est en lecture seule :
- * MIAM n'écrit rien dans privacyIDEA à ce stade.
+ * Cadre des pages privacyIDEA : le titre de la page et la page routée. Les onglets (jetons, défis en cours,
+ * journal d'audit) sont dans chaque page, au-dessus du tableau (voir `PiTabs`), comme sur la page CAS.
  */
 @Component({
   selector: 'app-privacyidea-shell',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, MatTabsModule],
+  imports: [RouterOutlet],
   template: `
     <div class="pi-shell">
       <h1 class="visually-hidden">privacyIDEA : jetons, défis en cours et journal d'audit</h1>
-      <nav mat-tab-nav-bar [tabPanel]="panel" [mat-stretch-tabs]="false" mat-align-tabs="start" aria-label="Sections privacyIDEA">
-        <a mat-tab-link routerLink="tokens" routerLinkActive #jetons="routerLinkActive" [active]="jetons.isActive">Jetons</a>
-        <a mat-tab-link routerLink="challenges" routerLinkActive #defis="routerLinkActive" [active]="defis.isActive">Défis en cours</a>
-        <a mat-tab-link routerLink="audit" routerLinkActive #audit="routerLinkActive" [active]="audit.isActive">Journal d'audit</a>
-      </nav>
-      <mat-tab-nav-panel #panel>
-        <router-outlet></router-outlet>
-      </mat-tab-nav-panel>
+      <router-outlet></router-outlet>
     </div>
   `,
 })

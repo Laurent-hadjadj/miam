@@ -161,7 +161,7 @@ test.describe('privacyIDEA', () => {
     await page.goto('/privacyidea/tokens');
     await expect(page.getByRole('alert')).toContainText('privacyIDEA est indisponible');
 
-    await page.getByRole('link', { name: 'Utilisateurs' }).click();
+    await page.getByRole('link', { name: 'CAS : gestion des utilisateurs' }).click();
     await expect(page).toHaveURL('/cas/users');
   });
 });

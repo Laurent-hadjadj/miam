@@ -11,6 +11,7 @@
 
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { of } from 'rxjs';
 import { ConfirmService } from '../core/confirm.service';
@@ -24,7 +25,7 @@ const JETON = {
 };
 
 function setup(summary: object | 'erreur' = { tokens: 9, disabled: 2, unassigned: 3, challenges: 1 }) {
-  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(PiTokens);
   fixture.detectChanges();
@@ -42,6 +43,20 @@ describe('PiTokens', () => {
     tokensReq().flush({ count: 0, page: 1, pagesize: 15, tokens: [] });
     const valeurs = Array.from(el.querySelectorAll('.stat-tile')).map((tuile) => [tuile.querySelector('.stat-value')?.textContent?.trim(), tuile.querySelector('.stat-label')?.textContent?.trim()]);
     expect(valeurs).toEqual([['9', 'Jetons'], ['2', 'Jetons désactivés'], ['3', 'Jetons non assignés'], ['1', 'Défis en cours']]);
+  });
+
+  it('les onglets sont placés entre la recherche et le tableau, comme sur la page CAS', () => {
+    const { el, tokensReq } = setup();
+    tokensReq().flush({ count: 0, page: 1, pagesize: 15, tokens: [] });
+    const compteurs = el.querySelector('.stats-row') as HTMLElement;
+    const recherche = el.querySelector('.toolbar-filters') as HTMLElement;
+    const onglets = el.querySelector('nav[aria-label="Sections privacyIDEA"]') as HTMLElement;
+    const tableau = el.querySelector('table.data-table') as HTMLElement;
+    const apres = (a: HTMLElement, b: HTMLElement) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(apres(compteurs, onglets)).toBe(true);
+    expect(apres(recherche, onglets)).toBe(true);
+    expect(apres(onglets, tableau)).toBe(true);
+    expect(Array.from(onglets.querySelectorAll('a')).map((l) => l.textContent?.trim())).toEqual(['Jetons', 'Défis en cours', "Journal d'audit"]);
   });
 
   it('compteurs indisponibles : un tiret, sans bloquer la liste', () => {

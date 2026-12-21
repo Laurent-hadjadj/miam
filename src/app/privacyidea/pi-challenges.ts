@@ -9,6 +9,7 @@
  *  https://www.gnu.org/licenses/agpl-3.0.html
  */
 
+import { PiTabs } from './pi-tabs';
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
@@ -22,7 +23,7 @@ import { PrivacyideaService } from '../core/privacyidea.service';
 @Component({
   selector: 'app-pi-challenges',
   standalone: true,
-  imports: [DatePipe, MatTableModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [DatePipe, MatTableModule, MatIconModule, MatProgressSpinnerModule, PiTabs],
   templateUrl: './pi-challenges.html',
   styleUrl: './pi-table.css',
 })

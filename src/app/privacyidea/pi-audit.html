@@ -42,6 +42,7 @@
     </output>
   }
 
+  <app-pi-tabs>
   <table mat-table [dataSource]="entries()" class="data-table" aria-label="Journal d'audit privacyIDEA">
     <ng-container matColumnDef="date">
       <th mat-header-cell *matHeaderCellDef>Date</th>
@@ -90,4 +91,5 @@
     (page)="onPage($event)"
     aria-label="Pagination du journal d'audit"
   ></mat-paginator>
+  </app-pi-tabs>
 </section>

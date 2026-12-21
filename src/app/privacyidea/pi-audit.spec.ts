@@ -11,6 +11,7 @@
 
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { PiAudit } from './pi-audit';
 
@@ -20,7 +21,7 @@ const ENTREE = {
 };
 
 function setup(summary: object | 'erreur' = { total: 4690, success: 4530, failure: 160 }) {
-  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(PiAudit);
   fixture.detectChanges();

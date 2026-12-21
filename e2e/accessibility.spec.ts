@@ -253,7 +253,7 @@ test.describe('Accessibilité — clavier et lecteurs d’écran', () => {
   test('la navigation marque la page courante et le focus passe au contenu après navigation', async ({ page }) => {
     await seed(page);
     await page.goto('/cas/users');
-    await expect(page.getByRole('link', { name: 'Utilisateurs' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('link', { name: 'CAS : gestion des utilisateurs' })).toHaveAttribute('aria-current', 'page');
     await page.getByRole('link', { name: 'Journal' }).click();
     await expect(page.getByRole('link', { name: 'Journal' })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('main#contenu')).toBeFocused();

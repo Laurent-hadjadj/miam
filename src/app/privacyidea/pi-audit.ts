@@ -9,6 +9,7 @@
  *  https://www.gnu.org/licenses/agpl-3.0.html
  */
 
+import { PiTabs } from './pi-tabs';
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -33,7 +34,7 @@ export type PiAuditResult = 'all' | 'ok' | 'ko';
 @Component({
   selector: 'app-pi-audit',
   standalone: true,
-  imports: [DatePipe, MatTableModule, MatPaginatorModule, MatIconModule, MatProgressSpinnerModule, SearchBar],
+  imports: [DatePipe, MatTableModule, MatPaginatorModule, MatIconModule, MatProgressSpinnerModule, SearchBar, PiTabs],
   templateUrl: './pi-audit.html',
   styleUrl: './pi-table.css',
 })

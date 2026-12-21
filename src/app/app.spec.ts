@@ -78,7 +78,7 @@ describe('App', () => {
     expect(root.querySelector('img.toolbar-logo')?.getAttribute('src')).toBe('images/logo.svg');
     expect(root.querySelector('.toolbar-title')).toBeNull();
     const links = Array.from(root.querySelectorAll('mat-toolbar a'));
-    expect(links.map((l) => l.getAttribute('aria-label'))).toEqual(['Utilisateurs', 'Journal', 'Informations sur vos données personnelles']);
+    expect(links.map((l) => l.getAttribute('aria-label'))).toEqual(['CAS : gestion des utilisateurs', 'Journal', 'Informations sur vos données personnelles']);
     expect(links.map((l) => l.textContent?.trim())).toEqual(['people', 'history', 'info']);
   });
 

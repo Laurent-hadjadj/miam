@@ -15,9 +15,9 @@
           @if (!isCompact()) { Synthèse }
         </a>
       }
-      <a mat-button routerLink="/cas/users" routerLinkActive="active-link" ariaCurrentWhenActive="page" title="Utilisateurs" aria-label="Utilisateurs">
+      <a mat-button routerLink="/cas/users" routerLinkActive="active-link" ariaCurrentWhenActive="page" title="CAS : gestion des utilisateurs" aria-label="CAS : gestion des utilisateurs">
         <mat-icon aria-hidden="true">people</mat-icon>
-        @if (!isCompact()) { Utilisateurs }
+        @if (!isCompact()) { CAS }
       </a>
       @if (modules.has('privacyidea')) {
         <a mat-button routerLink="/privacyidea" routerLinkActive="active-link" ariaCurrentWhenActive="page" title="privacyIDEA" aria-label="privacyIDEA">

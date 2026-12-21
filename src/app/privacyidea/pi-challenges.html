@@ -22,6 +22,7 @@
     </output>
   }
 
+  <app-pi-tabs>
   <table mat-table [dataSource]="challenges()" class="data-table" aria-label="Défis en cours">
     <ng-container matColumnDef="serial">
       <th mat-header-cell *matHeaderCellDef>Série</th>
@@ -51,4 +52,5 @@
   @if (!loading() && !error() && challenges().length === 0) {
     <p class="empty-message">Aucun défi en cours.</p>
   }
+  </app-pi-tabs>
 </section>

@@ -304,7 +304,8 @@ function createApp(config) {
     });
   });
 
-  // Journal d'activité réservé au profil administrateur (403 pour la consultation).
+  // Journal d'activité : lisible par les deux profils (administrateur et consultation), une session suffit.
+  // Le champ `detail` (clé d'appareil, etc.) n'est jamais renvoyé au navigateur.
   app.get(`${config.prefixUrl}/bff/audit-log`, requireSession, (req, res) =>
     res.json({ entries: audit.entries().map(({ detail, ...entry }) => entry) }),
   );
