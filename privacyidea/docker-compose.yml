@@ -1,0 +1,28 @@
+# Instance privacyIDEA CE de TEST pour développer le module privacyIDEA de MIAM (branche 2.0.0).
+# NE PAS utiliser en production : SQLite, HTTP simple, image communautaire non officielle.
+# Usage et prérequis : docs/developpement/privacyidea-local.md
+#
+#   cp privacyidea/.env.example privacyidea/.env   # puis renseigner les valeurs
+#   docker compose --env-file privacyidea/.env -f privacyidea/docker-compose.yml -p miam-pi up -d
+name: miam-pi
+services:
+  privacyidea:
+    # Image tierce (projet gpappsoft, archivé) : suffisante pour un test local, sans support.
+    # Version figée volontairement ; ne pas utiliser `latest`, qui peut être une préversion.
+    image: gpappsoft/privacyidea-docker:${PI_VERSION:-3.13.3}
+    environment:
+      PI_ADMIN: ${PI_ADMIN:-admin}
+      PI_ADMIN_PASS: ${PI_ADMIN_PASS:?à renseigner dans privacyidea/.env}
+      PI_PEPPER: ${PI_PEPPER:?à renseigner dans privacyidea/.env}
+      PI_SECRET: ${PI_SECRET:?à renseigner dans privacyidea/.env}
+      # Adresse et port d'écoute de gunicorn dans le conteneur (l'image ne les définit pas).
+      PI_ADDRESS: 0.0.0.0
+      PI_PORT: "8080"
+    ports:
+      # Publié sur la boucle locale uniquement.
+      - '127.0.0.1:${PI_HTTP_PORT:-8080}:8080'
+    volumes:
+      # Base SQLite et clé de chiffrement (enckey) : conservés entre deux démarrages.
+      - pidata:/privacyidea/etc/persistent
+volumes:
+  pidata: {}

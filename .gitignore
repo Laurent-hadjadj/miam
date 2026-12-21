@@ -70,3 +70,8 @@ skills/miam-architecture.md
 skills/miam-corrections-build.md
 skills/miam-environnement.md
 skills/miam-fonctionnalites.md
+
+# Relevés de l'API privacyIDEA (données de test, jamais committées)
+/privacyidea/releve/
+/privacyidea/*.env
+/privacyidea/*.pem

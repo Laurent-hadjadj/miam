@@ -12,6 +12,7 @@
     "e2e:visuel": "playwright test --config=playwright.visuel.config.ts",
     "e2e:rapport": "playwright show-report",
     "bff": "node --env-file-if-exists=.env server/index.js",
+    "privacyidea:factice": "node privacyidea/serveur-factice.cjs",
     "test:bff": "node --test --experimental-test-coverage \"server/test/*.test.js\"",
     "coverage:bff": "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage-bff/lcov.info \"server/test/*.test.js\"",
     "test:all": "npm run test:coverage && npm run test:bff && npm run e2e"
