@@ -46,12 +46,12 @@ export class AccountAdminService {
     const revocations = devices
       .filter((device) => device.principal === username)
       .map((device) => this.trustedDeviceService.revoke(device.recordKey));
-    return forkJoin(revocations.length > 0 ? revocations : [of(null)]).pipe(
+    return forkJoin(revocations.length > 0 ? revocations : [of(void 0)]).pipe(
       switchMap(() => this.gauthService.deleteByUsername(username)),
     );
   }
 
-  /** Vrai si le compte visé est celui de l'agent actuellement connecté à l'application. */
+  /** Vrai si le compte visé est celui de l'utilisateur actuellement connecté à l'application. */
   isCurrentUser(username: string): boolean {
     return username === this.casAuth.username();
   }

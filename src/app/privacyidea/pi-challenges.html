@@ -1,0 +1,56 @@
+<section class="pi-page" aria-labelledby="titre-defis">
+  <h2 id="titre-defis" class="visually-hidden">Défis en cours</h2>
+
+  <div class="stats-row" role="group" aria-label="Statistiques des défis">
+    <div class="stat-tile">
+      <span class="stat-value">{{ error() ? '—' : challenges().length }}</span>
+      <span class="stat-label">Défis en cours</span>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <output class="loading-row">
+      <mat-spinner diameter="32" aria-hidden="true"></mat-spinner>
+      <span class="visually-hidden">Chargement des défis en cours…</span>
+    </output>
+  }
+
+  @if (error()) {
+    <output class="error-banner" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span>{{ error() }}</span>
+    </output>
+  }
+
+  <app-pi-tabs>
+  <table mat-table [dataSource]="challenges()" class="data-table" aria-label="Défis en cours">
+    <ng-container matColumnDef="serial">
+      <th mat-header-cell *matHeaderCellDef>Série</th>
+      <td mat-cell *matCellDef="let c">{{ c.serial }}</td>
+    </ng-container>
+    <ng-container matColumnDef="transactionId">
+      <th mat-header-cell *matHeaderCellDef>Transaction</th>
+      <td mat-cell *matCellDef="let c">{{ c.transactionId }}</td>
+    </ng-container>
+    <ng-container matColumnDef="createdAt">
+      <th mat-header-cell *matHeaderCellDef>Créé le</th>
+      <td mat-cell *matCellDef="let c">{{ c.createdAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="expiresAt">
+      <th mat-header-cell *matHeaderCellDef>Expire le</th>
+      <td mat-cell *matCellDef="let c">{{ c.expiresAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="receivedCount">
+      <th mat-header-cell *matHeaderCellDef>Réponses reçues</th>
+      <td mat-cell *matCellDef="let c">{{ c.receivedCount }}</td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+  </table>
+
+  @if (!loading() && !error() && challenges().length === 0) {
+    <p class="empty-message">Aucun défi en cours.</p>
+  }
+  </app-pi-tabs>
+</section>

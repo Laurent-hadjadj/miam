@@ -27,7 +27,7 @@ _
 > **Deux éléments côté CAS sont bloquants : sans eux, MIAM ne fonctionne pas.**
 >
 > 1. **Le fichier de service** [`cas/services/MIAM-999.json`](cas/services/MIAM-999.json) doit être déployé dans CAS. Il autorise MIAM à s'authentifier via CAS, **impose le MFA** (`multifactorAuthenticationPolicy` : `mfa-gauth`, `forceExecution`, `bypassTrustedDeviceEnabled`, `failureMode: CLOSED`) et **délivre l'attribut `memberOf`**. Sans lui : application refusée par CAS, ou connexion sans code TOTP ;
-> 2. **L'attribut `memberOf` doit être lu depuis l'annuaire par le serveur CAS** (`cas.authn.ldap[0].principal-attribute-list` contient `MemberOf:memberOf`) **puis vérifie** vers le service (point 1). Sans lui, aucun agent n'obtient de profil : **tout le monde est refusé** (« Accès refusé »).
+> 2. **L'attribut `memberOf` doit être lu depuis l'annuaire par le serveur CAS** (`cas.authn.ldap[0].principal-attribute-list` contient `MemberOf:memberOf`) **puis vérifie** vers le service (point 1). Sans lui, aucun utilisateur n'obtient de profil : **tout le monde est refusé** (« Accès refusé »).
 >
 > Détail, symptômes et vérifications : [Intégration CAS](docs/architecture/integration-cas.md).
 
@@ -49,7 +49,7 @@ _
 - [x] Suppression d'un compte TOTP **en cascade** (appareils de confiance révoqués avant le compte, pas d'appareil orphelin) ;
 - [x] Suppression de **son propre compte** : déconnexion immédiate de l'application ;
 - [x] Révocation de **sa propre session SSO** : déconnexion immédiate de l'application ;
-- [x] **Journal d'activité** (qui a supprimé quoi, quand) avec double filtre agent / compte concerné ;
+- [x] **Journal d'activité** (qui a supprimé quoi, quand) avec double filtre utilisateur / compte concerné ;
 - [x] **Deux thèmes** (orange par défaut, bleu), bascule dynamique, préférence mémorisée en cookie, logos et favicons assortis ;
 - [x] Interface **responsive** (points de rupture Angular Material), cibles tactiles 44 px ;
 - [x] **Accessibilité** WCAG 2.1 AA contrôlée par axe-core (contraste, ARIA, `<output>` pour les messages, boîte de confirmation `alertdialog`, navigation clavier) ;
@@ -77,7 +77,7 @@ Détail du démarrage, des variables et de l'enchaînement avec CAS : [Pour bien
 
 | Thème | Page |
 | --- | --- |
-| Comment l'agent s'en sert (workflow, cas d'usage) | [Parcours de l'agent](docs/utilisation/parcours-agent.md) |
+| Comment l'utilisateur s'en sert (workflow, cas d'usage) | [Parcours de l'utilisateur](docs/utilisation/parcours-agent.md) |
 | Architecture, module BFF, journal d'activité | [Architecture technique](docs/architecture/architecture-technique.md) |
 | Ce que CAS doit fournir (service, actuator, limites) | [Intégration CAS](docs/architecture/integration-cas.md) |
 | Environnement de développement, conventions | [Pour bien démarrer](docs/developpement/pour-bien-demarrer.md) |
@@ -94,7 +94,7 @@ Sommaire complet : [docs/README.md](docs/README.md).
 
 ## 5️⃣ Reste à faire et limites connues
 
-- [ ] Sessions du module BFF en mémoire : un redémarrage déconnecte les agents (suffisant pour une instance unique).
+- [ ] Sessions du module BFF en mémoire : un redémarrage déconnecte les utilisateurs (suffisant pour une instance unique).
 
 ## 📌 Pied de page
 

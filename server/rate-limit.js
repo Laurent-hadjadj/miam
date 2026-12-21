@@ -56,7 +56,7 @@ function createRateLimiter(limit, now = Date.now) {
 /**
  * Middleware Express : 429 + en-tête Retry-After au-delà de la limite.
  * La clé est l'adresse IP (voir TRUST_PROXY pour qu'elle soit celle du client derrière un proxy) ;
- * sans cela, derrière un reverse proxy, tous les agents partageraient la même limite. Le journal ne
+ * sans cela, derrière un reverse proxy, tous les utilisateurs partageraient la même limite. Le journal ne
  * garde que le nom de la route : l'adresse IP, donnée personnelle, n'y figure pas.
  * `Retry-After` vaut toujours la durée entière de la fenêtre (60 s), pas le temps restant.
  *

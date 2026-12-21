@@ -35,7 +35,7 @@ test.describe('Confidentialité — aucun appel à un tiers', () => {
     await page.goto('/');
     await withSession(page);
     await mockActuator(page, [makeAccount('alice.martin')], [makeDevice('alice.martin')], [makeSession('alice.martin')]);
-    await page.goto('/users');
+    await page.goto('/cas/users');
     await expect(page.getByRole('table', { name: 'Comptes TOTP' })).toBeVisible();
     await page.goto('/journal');
     await expect(page.getByRole('heading', { name: "Journal d'activité" })).toBeVisible();
@@ -46,7 +46,7 @@ test.describe('Confidentialité — aucun appel à un tiers', () => {
   test('Roboto et Material Icons sont chargées depuis l’application (icônes rendues en glyphes)', async ({ page }) => {
     await withSession(page);
     await mockActuator(page, [makeAccount('alice.martin')], []);
-    await page.goto('/users');
+    await page.goto('/cas/users');
     await expect(page.getByRole('table', { name: 'Comptes TOTP' })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
 

@@ -15,9 +15,9 @@
  * Contrats vérifiés :
  * - pagination à 10 lignes et libellés français ;
  * - filtre par identifiant ou nom d'appareil, qui revient à la première page ;
- * - suppression en cascade : les appareils de confiance de l'agent sont révoqués AVANT son compte TOTP (l'ordre
+ * - suppression en cascade : les appareils de confiance de l'utilisateur sont révoqués AVANT son compte TOTP (l'ordre
  *   des appels est vérifié, il évite les appareils orphelins) ;
- * - supprimer son propre compte déconnecte l'agent (sa session ne vaut plus rien) ;
+ * - supprimer son propre compte déconnecte l'utilisateur (sa session ne vaut plus rien) ;
  * - compteurs globaux et pastille « session active » ;
  * - accès à la page du journal.
  *
@@ -33,7 +33,7 @@ test.describe('Page de gestion - liste', () => {
     await withSession(page);
     await mockActuator(page, accounts, []);
 
-    await page.goto('/users');
+    await page.goto('/cas/users');
 
     await expect(page.getByRole('tab', { name: 'Comptes TOTP (15)' })).toBeVisible();
     await expect(page.locator('table.data-table tbody tr')).toHaveCount(10);
@@ -52,7 +52,7 @@ test.describe('Page de gestion - liste', () => {
     await withSession(page);
     await mockActuator(page, accounts, []);
 
-    await page.goto('/users');
+    await page.goto('/cas/users');
     await page.getByPlaceholder('Rechercher un utilisateur').fill('alice');
 
     await expect(page.getByRole('tab', { name: 'Comptes TOTP (1)' })).toBeVisible();
@@ -80,7 +80,7 @@ test.describe('Page de gestion - liste', () => {
       return route.continue();
     });
 
-    await page.goto('/users');
+    await page.goto('/cas/users');
     await page.getByRole('button', { name: 'Supprimer' }).first().click();
     await confirmDialog(page);
 
@@ -102,7 +102,7 @@ test.describe('Page de gestion - liste', () => {
       return route.continue();
     });
 
-    await page.goto('/users');
+    await page.goto('/cas/users');
     await page.getByRole('button', { name: 'Supprimer' }).first().click();
     await confirmDialog(page);
 
@@ -118,7 +118,7 @@ test.describe('Page de gestion - liste', () => {
       { timestamp: '2026-10-01T08:00:00Z', actor: 'sophie.petite-coeur', action: 'REVOKE_TRUSTED_DEVICE', target: 'zoe.dupont', detail: null },
     ]);
 
-    await page.goto('/users');
+    await page.goto('/cas/users');
 
     const stats = page.locator('.stat-tile');
     await expect(stats.nth(0)).toContainText('2');
@@ -140,7 +140,7 @@ test.describe('Page de gestion - liste', () => {
     await withSession(page);
     await mockActuator(page, [], []);
 
-    await page.goto('/users');
+    await page.goto('/cas/users');
     await page.getByRole('link', { name: 'Journal' }).click();
 
     await expect(page).toHaveURL('/journal');

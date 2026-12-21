@@ -1,0 +1,8 @@
+{
+  "sophie.petit-coeur": {
+    "memberOf": ["CN=GRP_MIAM_ADMIN,OU=Groupes,DC=exemple,DC=test"]
+  },
+  "marc.lecoq": {
+    "memberOf": ["CN=GRP_MIAM_CONSULT,OU=Groupes,DC=exemple,DC=test"]
+  }
+}

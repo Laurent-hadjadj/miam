@@ -32,6 +32,14 @@ html {
     )
   );
 
+  // Même logique pour les boîtes de dialogue : Material 3 les arrondit à 28px par défaut, ce qui contraste avec
+  // les boutons carrés. Un seul réglage (`container-shape`) pour toutes les boîtes (confirmations comprises).
+  @include mat.dialog-overrides(
+    (
+      container-shape: 8px,
+    )
+  );
+
   height: 100%;
 }
 
@@ -68,6 +76,27 @@ table.data-table {
 
 .btn-delete:hover {
   background-color: #6e1a10 !important;
+}
+
+// Actions d'une ligne de tableau : icônes dans des emplacements de largeur fixe. Une action indisponible laisse son
+// emplacement vide (balise vide), pour que chaque icône garde la même place d'une ligne à l'autre.
+.action-slots {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 48px;
+  justify-items: center;
+}
+
+.action-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+}
+
+.action-slot .danger {
+  color: var(--mat-sys-error, #b3261e);
 }
 
 // Texte réservé aux technologies d'assistance (lecteurs d'écran, transcription vocale).

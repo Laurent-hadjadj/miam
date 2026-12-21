@@ -82,7 +82,7 @@ describe('AccountAdminService', () => {
     expect(error).toBeTruthy();
   });
 
-  it('reconnaît le compte de l\'agent connecté', () => {
+  it('reconnaît le compte de l\'utilisateur connecté', () => {
     // La session est lue à l'instanciation de CasAuthService : on la pose avant de recréer le module de test.
     sessionStorage.setItem('totp-admin-cas-session', JSON.stringify({ username: 'alice' }));
     TestBed.resetTestingModule();

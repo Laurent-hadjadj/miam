@@ -49,14 +49,14 @@ describe('UserList', () => {
   let role: 'admin' | 'consultation' = 'admin';
 
   /**
-   * Ouvre une session d'agent du profil courant (`role`), crée la liste et répond au chargement
-   * initial. `currentUser` est l'agent connecté : le passer égal au compte visé permet de tester la
+   * Ouvre une session d'utilisateur du profil courant (`role`), crée la liste et répond au chargement
+   * initial. `currentUser` est l'utilisateur connecté : le passer égal au compte visé permet de tester la
    * suppression de son propre compte.
    */
   function setup(data: Data = {}, currentUser: string | null = null) {
     sessionStorage.clear();
-    // Session toujours présente : le profil détermine les boutons visibles. 'agent.test' n'est le titulaire d'aucun compte des tests.
-    sessionStorage.setItem('totp-admin-cas-session', JSON.stringify({ username: currentUser ?? 'agent.test', role }));
+    // Session toujours présente : le profil détermine les boutons visibles. 'utilisateur.test' n'est le titulaire d'aucun compte des tests.
+    sessionStorage.setItem('totp-admin-cas-session', JSON.stringify({ username: currentUser ?? 'utilisateur.test', role }));
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     http = TestBed.inject(HttpTestingController);
     snack = vi.spyOn(NotificationService.prototype, 'show').mockReturnValue(undefined);
@@ -98,9 +98,11 @@ describe('UserList', () => {
     await flushMicrotasks();
     const root = fixture.nativeElement as HTMLElement;
 
-    const buttons = Array.from(root.querySelectorAll('tbody tr:first-child button')).map((b) => b.textContent?.trim());
-    expect(buttons).toEqual(['🔍 Afficher']);
-    expect(root.querySelector('.btn-delete')).toBeNull();
+    const buttons = Array.from(root.querySelectorAll('tbody tr:first-child button')).map((b) => b.getAttribute('aria-label'));
+    expect(buttons).toEqual(['Afficher les détails de alice']);
+    expect(root.querySelector('.danger')).toBeNull();
+    // L'emplacement de la suppression reste réservé (vide) : la colonne ne se décale pas selon le profil.
+    expect(root.querySelectorAll('tbody tr:first-child .action-slot')).toHaveLength(2);
     expect(root.querySelectorAll('.stat-tile')).toHaveLength(4);
     expect(fixture.componentInstance.loading()).toBe(false);
   });
@@ -133,12 +135,12 @@ describe('UserList', () => {
     expect(dots[1].classList).not.toContain('active');
     expect(root.querySelector('.stat-value')?.textContent).toBe('2');
 
-    const buttons = Array.from(root.querySelectorAll('tbody tr:first-child button')).map((b) => b.textContent?.trim());
-    expect(buttons).toEqual(['🔍 Afficher', '🗑️ Supprimer']);
+    const buttons = Array.from(root.querySelectorAll('tbody tr:first-child button')).map((b) => b.getAttribute('aria-label'));
+    expect(buttons).toEqual(['Afficher les détails de alice', 'Supprimer le compte TOTP de alice']);
 
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     (root.querySelector('tbody tr:first-child button') as HTMLButtonElement).click();
-    expect(navigate).toHaveBeenCalledWith(['/users', 'alice']);
+    expect(navigate).toHaveBeenCalledWith(['/cas/users', 'alice']);
 
     const confirm = vi.spyOn(ConfirmService.prototype, 'ask').mockReturnValue(of(false));
     (root.querySelectorAll('tbody tr:first-child button')[1] as HTMLButtonElement).click();
@@ -295,12 +297,12 @@ describe('UserList', () => {
     const component = setup();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     component.viewAccount('alice');
-    expect(navigate).toHaveBeenCalledWith(['/users', 'alice']);
+    expect(navigate).toHaveBeenCalledWith(['/cas/users', 'alice']);
   });
 
   it('signale chaque échec de chargement', async () => {
     // Pas de `setup` ici : il répond avec succès, alors que les quatre requêtes doivent échouer.
-    sessionStorage.setItem('totp-admin-cas-session', JSON.stringify({ username: 'agent.test', role: 'admin' }));
+    sessionStorage.setItem('totp-admin-cas-session', JSON.stringify({ username: 'utilisateur.test', role: 'admin' }));
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     http = TestBed.inject(HttpTestingController);
     snack = vi.spyOn(NotificationService.prototype, 'show').mockReturnValue(undefined);
@@ -319,7 +321,7 @@ describe('UserList', () => {
   });
 
   describe('suppression d\'un compte TOTP', () => {
-    it('ne fait rien si l\'agent annule la confirmation', () => {
+    it('ne fait rien si l\'utilisateur annule la confirmation', () => {
       const component = setup({ accounts: [account('alice')] });
       const ask = vi.spyOn(ConfirmService.prototype, 'ask').mockReturnValue(of(false));
       component.deleteAccount(account('alice'));
@@ -394,7 +396,7 @@ describe('UserList', () => {
       http.expectNone('/api/ssoSessions');
     });
 
-    it('révoquer la session d\'un autre utilisateur ne déconnecte pas l\'agent', () => {
+    it('révoquer la session d\'un autre utilisateur ne déconnecte pas l\'utilisateur', () => {
       const component = setup({ sessions: [ssoSession('alice')] }, 'admin');
       const logout = vi.spyOn(TestBed.inject(CasAuthService), 'logout').mockImplementation(() => undefined);
       vi.spyOn(ConfirmService.prototype, 'ask').mockReturnValue(of(true));

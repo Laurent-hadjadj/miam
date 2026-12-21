@@ -41,7 +41,7 @@ const MIAM_LOGOS: Record<'bleu' | 'orange', { horizontal: string; icon: string }
  *
  * Aucune entrée ni sortie. Dépendances : ThemeService (thème courant), ResponsiveService (palier),
  * `LOGO_URL` de `api-config.ts`, le lien vers `/informations` (RGPD, accessible sans connexion) et la
- * bascule de thème `app-theme-switch`. Il n'affiche ni identité d'agent ni bouton de connexion : ceux-ci
+ * bascule de thème `app-theme-switch`. Il n'affiche ni identité d'utilisateur ni bouton de connexion : ceux-ci
  * appartiennent à la page qui l'embarque.
  */
 @Component({

@@ -10,7 +10,7 @@
  */
 
 /**
- * Contrats des gardes de routes : `casAuthGuard` laisse passer un agent connecté et renvoie sinon vers
+ * Contrats des gardes de routes : `casAuthGuard` laisse passer un utilisateur connecté et renvoie sinon vers
  * l'accueil (sans connexion CAS automatique) ; `adminGuard` réserve en plus la page au profil
  * administrateur (consultation renvoyé vers `/users`, visiteur vers l'accueil). `CasAuthService` est
  * remplacé par une doublure à deux méthodes.
@@ -31,7 +31,7 @@ function runGuard(authenticated: boolean): boolean | UrlTree {
 }
 
 describe('casAuthGuard', () => {
-  it('laisse passer un agent authentifié', () => {
+  it('laisse passer un utilisateur authentifié', () => {
     expect(runGuard(true)).toBe(true);
   });
 

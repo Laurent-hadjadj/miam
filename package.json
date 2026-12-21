@@ -1,6 +1,6 @@
 {
   "name": "miam",
-  "version": "1.3.2",
+  "version": "2.0.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -9,9 +9,11 @@
     "test": "ng test --watch=false",
     "test:coverage": "ng test --watch=false --coverage",
     "e2e": "playwright test",
+    "e2e:stack": "playwright test --config=playwright.stack.config.ts",
     "e2e:visuel": "playwright test --config=playwright.visuel.config.ts",
     "e2e:rapport": "playwright show-report",
     "bff": "node --env-file-if-exists=.env server/index.js",
+    "privacyidea:factice": "node privacyidea/serveur-factice.cjs",
     "test:bff": "node --test --experimental-test-coverage \"server/test/*.test.js\"",
     "coverage:bff": "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage-bff/lcov.info \"server/test/*.test.js\"",
     "test:all": "npm run test:coverage && npm run test:bff && npm run e2e"

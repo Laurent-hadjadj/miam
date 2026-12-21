@@ -55,7 +55,7 @@ describe('Informations', () => {
     expect(root.textContent).toContain('conservé 12 mois');
   });
 
-  it('en-tête de marque pour un visiteur, pas pour un agent connecté (qui a déjà la barre d\'outils)', () => {
+  it('en-tête de marque pour un visiteur, pas pour un utilisateur connecté (qui a déjà la barre d\'outils)', () => {
     expect(create(false).root.querySelector('app-brand-header')).not.toBeNull();
     // Deuxième création dans le même test : on repart d'un module de test vierge (providers, session).
     TestBed.resetTestingModule();

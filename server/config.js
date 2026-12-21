@@ -13,8 +13,10 @@
  * `.env` (celle-ci relève de l'environnement d'exécution, voir proxy.conf.js pour `ng serve`).
  */
 
+const fs = require('node:fs');
 const path = require('node:path');
 const { parseGroupList } = require('./roles');
+const { parseModules } = require('./modules');
 const logger = require('./logger');
 
 /** Valeur provisoire des secrets non renseignés ; sa présence après lecture signale un oubli. */
@@ -89,9 +91,56 @@ function casContextPath(casBaseUrl) {
  * @throws {Error} en production si un secret ou `ROLE_ADMIN_GROUPS` manque, ou si
  *   `AUDIT_RETENTION_MONTHS` est invalide (quel que soit l'environnement)
  */
+/**
+ * Paramètres du module privacyIDEA (compte de service du BFF). Lus uniquement quand le module est
+ * actif ; le mot de passe ne figure jamais dans la configuration publique (/env.js).
+ *
+ * @param {Record<string, string|undefined>} env variables d'environnement
+ * @returns {{ baseUrl: string, username: string, password: string, realm: string }}
+ * @throws {Error} une des quatre variables est absente (refus de démarrer, quel que soit NODE_ENV)
+ */
+function loadPrivacyideaConfig(env) {
+  const settings = {
+    baseUrl: trimTrailingSlashes((env.PRIVACYIDEA_BASE_URL || '').trim()),
+    username: (env.PRIVACYIDEA_USERNAME || '').trim(),
+    password: env.PRIVACYIDEA_PASSWORD || '',
+    realm: (env.PRIVACYIDEA_REALM || '').trim(),
+    // Certificat privé : autorité de confiance (fichier PEM) et nom sous lequel vérifier le certificat. Facultatifs.
+    tlsServername: (env.PRIVACYIDEA_TLS_SERVERNAME || '').trim(),
+    ca: '',
+  };
+  const caFile = (env.PRIVACYIDEA_CA_FILE || '').trim();
+  const missing = [
+    ['PRIVACYIDEA_BASE_URL', settings.baseUrl],
+    ['PRIVACYIDEA_USERNAME', settings.username],
+    ['PRIVACYIDEA_PASSWORD', settings.password],
+    ['PRIVACYIDEA_REALM', settings.realm],
+  ]
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
+  if (missing.length > 0) {
+    throw new Error(`Le module privacyIDEA est actif (MIAM_MODULES) mais ces variables sont absentes : ${missing.join(', ')}.`);
+  }
+  if (caFile) {
+    try {
+      settings.ca = fs.readFileSync(caFile, 'utf8');
+    } catch {
+      throw new Error('PRIVACYIDEA_CA_FILE : fichier illisible (' + caFile + ').');
+    }
+    if (!settings.ca.includes('BEGIN CERTIFICATE')) {
+      throw new Error('PRIVACYIDEA_CA_FILE : le fichier ne contient pas de certificat PEM (' + caFile + ').');
+    }
+  }
+  return settings;
+}
+
 function loadConfig(env = process.env) {
+  const modules = parseModules(env.MIAM_MODULES);
   const casBaseUrl = trimTrailingSlashes(env.CAS_BASE_URL || DEFAULT_CAS_BASE_URL);
   const config = {
+    // Modules actifs : `cas` toujours, `privacyidea` en option (MIAM_MODULES=cas,privacyidea).
+    modules,
+    privacyidea: modules.includes('privacyidea') ? loadPrivacyideaConfig(env) : null,
     port: Number(env.PORT) || 80,
     prefixUrl: `${trimTrailingSlashes(env.PREFIX_URL || '')}`,
     casBaseUrl,
@@ -120,7 +169,7 @@ function loadConfig(env = process.env) {
     loginRateLimit: Number(env.LOGIN_RATE_LIMIT) || 20,
     apiRateLimit: Number(env.API_RATE_LIMIT) || 300,
     // Nombre de proxys de confiance devant le module (0 = aucun : l'IP lue est celle de la connexion).
-    // Derrière un reverse proxy, mettre 1, sinon tous les agents partagent la même limite.
+    // Derrière un reverse proxy, mettre 1, sinon tous les utilisateurs partagent la même limite.
     trustProxy: Number(env.TRUST_PROXY) || 0,
     // Habilitations : groupes (valeur de l'attribut roleAttribute libéré par CAS, nom court ou DN).
     roleAttribute: env.ROLE_ATTRIBUTE || 'memberOf',
@@ -153,11 +202,11 @@ function loadConfig(env = process.env) {
   }
 
   if (config.adminGroups.length === 0) {
-    const message = 'ROLE_ADMIN_GROUPS non défini : aucun agent ne pourrait supprimer ni consulter le journal';
+    const message = 'ROLE_ADMIN_GROUPS non défini : aucun utilisateur ne pourrait supprimer ni consulter le journal';
     if (env.NODE_ENV === 'production') {
       throw new Error(`${message}. Démarrage refusé en production.`);
     }
-    logger.warn(`[bff] ${message}. Hors production, tout agent authentifié est administrateur.`);
+    logger.warn(`[bff] ${message}. Hors production, tout utilisateur authentifié est administrateur.`);
   }
 
   return config;

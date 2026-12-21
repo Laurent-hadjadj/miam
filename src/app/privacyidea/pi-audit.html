@@ -1,0 +1,95 @@
+<section class="pi-page" aria-labelledby="titre-audit">
+  <h2 id="titre-audit" class="visually-hidden">Journal d'audit</h2>
+
+  <div class="stats-row" role="group" aria-label="Statistiques du journal">
+    <div class="stat-tile">
+      <span class="stat-value">{{ stat(summary()?.total) }}</span>
+      <span class="stat-label">Entrées au journal</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-value">{{ stat(summary()?.success) }}</span>
+      <span class="stat-label">Succès</span>
+    </div>
+    <div class="stat-tile" [class.warning]="(summary()?.failure ?? 0) > 0">
+      <span class="stat-value">{{ stat(summary()?.failure) }}</span>
+      <span class="stat-label">Échecs</span>
+    </div>
+  </div>
+
+  <div class="toolbar-filters">
+    <app-search-bar label="Filtrer par identifiant d'utilisateur" (searchChange)="onSearch($event)"></app-search-bar>
+    <label class="filter-select">
+      Résultat
+      <select (change)="onResult($event)" aria-label="Filtrer par résultat">
+        <option value="all">Tous</option>
+        <option value="ok">Réussis</option>
+        <option value="ko">Échecs</option>
+      </select>
+    </label>
+  </div>
+
+  @if (loading()) {
+    <output class="loading-row">
+      <mat-spinner diameter="32" aria-hidden="true"></mat-spinner>
+      <span class="visually-hidden">Chargement du journal d'audit en cours…</span>
+    </output>
+  }
+
+  @if (error()) {
+    <output class="error-banner" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span>{{ error() }}</span>
+    </output>
+  }
+
+  <app-pi-tabs>
+  <table mat-table [dataSource]="entries()" class="data-table" aria-label="Journal d'audit privacyIDEA">
+    <ng-container matColumnDef="date">
+      <th mat-header-cell *matHeaderCellDef>Date</th>
+      <td mat-cell *matCellDef="let e">{{ e.date | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="action">
+      <th mat-header-cell *matHeaderCellDef>Action</th>
+      <td mat-cell *matCellDef="let e">{{ e.action }}</td>
+    </ng-container>
+    <ng-container matColumnDef="result">
+      <th mat-header-cell *matHeaderCellDef>Résultat</th>
+      <td mat-cell *matCellDef="let e">
+        @if (e.success) { <span class="badge ok">Réussi</span> } @else { <span class="badge ko">Échec</span> }
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="user">
+      <th mat-header-cell *matHeaderCellDef>Utilisateur</th>
+      <td mat-cell *matCellDef="let e">{{ e.user }}</td>
+    </ng-container>
+    <ng-container matColumnDef="serial">
+      <th mat-header-cell *matHeaderCellDef>Jeton</th>
+      <td mat-cell *matCellDef="let e">{{ e.serial }}</td>
+    </ng-container>
+    <ng-container matColumnDef="administrator">
+      <th mat-header-cell *matHeaderCellDef>Administrateur</th>
+      <td mat-cell *matCellDef="let e">{{ e.administrator }}</td>
+    </ng-container>
+    <ng-container matColumnDef="info">
+      <th mat-header-cell *matHeaderCellDef>Information</th>
+      <td mat-cell *matCellDef="let e">{{ e.info }}</td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+  </table>
+
+  @if (!loading() && !error() && entries().length === 0) {
+    <p class="empty-message">Aucune entrée ne correspond à ces critères.</p>
+  }
+
+  <mat-paginator
+    [length]="count()"
+    [pageSize]="pageSize()"
+    [pageIndex]="pageIndex()"
+    [pageSizeOptions]="[15, 25, 50, 100]"
+    (page)="onPage($event)"
+    aria-label="Pagination du journal d'audit"
+  ></mat-paginator>
+  </app-pi-tabs>
+</section>

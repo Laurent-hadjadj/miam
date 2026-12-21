@@ -1,0 +1,159 @@
+/* Styles partagés des pages privacyIDEA (jetons, défis, journal). */
+.pi-page {
+  box-sizing: border-box;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 1rem 1.5rem 2rem;
+}
+
+.stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.stat-tile {
+  display: flex;
+  flex: 1 1 160px;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  background: #f4f9fa;
+  border: 1px solid #dce7ea;
+  border-radius: 8px;
+}
+
+.stat-value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #00445a;
+}
+
+.stat-label {
+  font-size: 0.8rem;
+  color: #3c5a63;
+  text-align: center;
+}
+
+.stat-tile.warning {
+  background: #fdecea;
+  border-color: #f3c5bd;
+}
+
+.stat-tile.warning .stat-value {
+  color: #c0392b;
+}
+
+.toolbar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+
+/* La barre de recherche prend sa largeur utile : sans cela, flex la réduit et tronque son libellé. */
+.toolbar-filters app-search-bar {
+  flex: 1 1 22rem;
+  max-width: 25rem;
+}
+
+.filter-select {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.filter-select select {
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--mat-sys-outline, #79747e);
+  border-radius: 0.25rem;
+}
+
+.loading-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.error-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  color: var(--mat-sys-on-error-container, #410e0b);
+  background: var(--mat-sys-error-container, #f9dedc);
+  border-radius: 0.5rem;
+}
+
+.data-table {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+.data-table th {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.sortable:hover {
+  background-color: rgba(0, 68, 90, 0.06);
+}
+
+.sort-icon {
+  width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  font-size: 18px;
+  vertical-align: middle;
+  opacity: 0.4;
+}
+
+.sorted .sort-icon {
+  opacity: 1;
+  color: var(--mat-sys-primary, #00445a);
+}
+
+.empty-message {
+  padding: 1rem;
+  color: var(--mat-sys-on-surface-variant, #666);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 1px solid currentcolor;
+  border-radius: 1rem;
+}
+
+.badge.ok {
+  color: #1b5e20;
+}
+
+.badge.ko {
+  color: #b3261e;
+}
+
+.badge.neutre {
+  color: var(--mat-sys-on-surface-variant, #49454f);
+}
+
+.actions-cell {
+  width: 1%;
+  white-space: nowrap;
+}
+

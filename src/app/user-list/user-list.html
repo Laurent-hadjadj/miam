@@ -66,14 +66,20 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef>Actions</th>
           <td mat-cell *matCellDef="let account" class="actions-cell">
-            <button mat-stroked-button type="button" (click)="viewAccount(account.username)" title="Afficher les détails" [attr.aria-label]="'Afficher les détails de ' + account.username">
-              <span aria-hidden="true">🔍</span> Afficher
-            </button>
-            @if (isAdmin()) {
-              <button mat-flat-button type="button" class="btn-delete" (click)="deleteAccount(account)" title="Supprimer le compte TOTP" [attr.aria-label]="'Supprimer le compte TOTP de ' + account.username">
-                <span aria-hidden="true">🗑️</span> Supprimer
-              </button>
-            }
+            <div class="action-slots">
+              <span class="action-slot">
+                <button mat-icon-button type="button" (click)="viewAccount(account.username)" matTooltip="Afficher les détails" [attr.aria-label]="'Afficher les détails de ' + account.username">
+                  <mat-icon aria-hidden="true">visibility</mat-icon>
+                </button>
+              </span>
+              <span class="action-slot">
+                @if (isAdmin()) {
+                  <button mat-icon-button type="button" class="danger" (click)="deleteAccount(account)" matTooltip="Supprimer le compte TOTP" [attr.aria-label]="'Supprimer le compte TOTP de ' + account.username">
+                    <mat-icon aria-hidden="true">delete</mat-icon>
+                  </button>
+                }
+              </span>
+            </div>
           </td>
         </ng-container>
 
@@ -136,14 +142,20 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef>Actions</th>
           <td mat-cell *matCellDef="let device" class="actions-cell">
-            <button mat-stroked-button type="button" (click)="viewAccount(device.principal)" title="Afficher les détails" [attr.aria-label]="'Afficher les détails de ' + device.principal">
-              <span aria-hidden="true">🔍</span> Afficher
-            </button>
-            @if (isAdmin()) {
-              <button mat-flat-button type="button" class="btn-delete" (click)="revokeDevice(device)" title="Révoquer l'appareil de confiance" [attr.aria-label]="'Révoquer l’appareil ' + device.name + ' de ' + device.principal">
-                <span aria-hidden="true">🗑️</span> Révoquer
-              </button>
-            }
+            <div class="action-slots">
+              <span class="action-slot">
+                <button mat-icon-button type="button" (click)="viewAccount(device.principal)" matTooltip="Afficher les détails" [attr.aria-label]="'Afficher les détails de ' + device.principal">
+                  <mat-icon aria-hidden="true">visibility</mat-icon>
+                </button>
+              </span>
+              <span class="action-slot">
+                @if (isAdmin()) {
+                  <button mat-icon-button type="button" class="danger" (click)="revokeDevice(device)" matTooltip="Révoquer l'appareil de confiance" [attr.aria-label]="'Révoquer l’appareil ' + device.name + ' de ' + device.principal">
+                    <mat-icon aria-hidden="true">phonelink_erase</mat-icon>
+                  </button>
+                }
+              </span>
+            </div>
           </td>
         </ng-container>
 
@@ -191,14 +203,20 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef>Actions</th>
           <td mat-cell *matCellDef="let session" class="actions-cell">
-            <button mat-stroked-button type="button" (click)="viewAccount(session.authenticated_principal)" title="Afficher les détails" [attr.aria-label]="'Afficher les détails de ' + session.authenticated_principal">
-              <span aria-hidden="true">🔍</span> Afficher
-            </button>
-            @if (isAdmin()) {
-              <button mat-flat-button type="button" class="btn-delete" (click)="revokeSession(session)" title="Révoquer la session SSO" [attr.aria-label]="'Révoquer la session SSO de ' + session.authenticated_principal">
-                <span aria-hidden="true">🗑️</span> Révoquer
-              </button>
-            }
+            <div class="action-slots">
+              <span class="action-slot">
+                <button mat-icon-button type="button" (click)="viewAccount(session.authenticated_principal)" matTooltip="Afficher les détails" [attr.aria-label]="'Afficher les détails de ' + session.authenticated_principal">
+                  <mat-icon aria-hidden="true">visibility</mat-icon>
+                </button>
+              </span>
+              <span class="action-slot">
+                @if (isAdmin()) {
+                  <button mat-icon-button type="button" class="danger" (click)="revokeSession(session)" matTooltip="Révoquer la session SSO" [attr.aria-label]="'Révoquer la session SSO de ' + session.authenticated_principal">
+                    <mat-icon aria-hidden="true">logout</mat-icon>
+                  </button>
+                }
+              </span>
+            </div>
           </td>
         </ng-container>
 

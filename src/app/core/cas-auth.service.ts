@@ -55,11 +55,11 @@ export class CasAuthService {
   /** Miroir d'affichage, initialisé depuis `sessionStorage` (survit à un rafraîchissement de l'onglet). */
   private readonly session = signal<CasSession | null>(this.readFromStorage());
 
-  /** Vrai si un agent est connecté d'après le miroir (affichage et gardes de navigation uniquement). */
+  /** Vrai si un utilisateur est connecté d'après le miroir (affichage et gardes de navigation uniquement). */
   readonly isAuthenticated = computed(() => this.session() !== null);
-  /** Identifiant de l'agent connecté, `null` sans session. */
+  /** Identifiant de l'utilisateur connecté, `null` sans session. */
   readonly username = computed(() => this.session()?.username ?? null);
-  /** Profil de l'agent connecté (`admin` ou `consultation`), `null` sans session. */
+  /** Profil de l'utilisateur connecté (`admin` ou `consultation`), `null` sans session. */
   readonly role = computed(() => this.session()?.role ?? null);
   /** Seul le profil administrateur voit les boutons de suppression et le journal (le BFF refuse de toute façon). */
   readonly isAdmin = computed(() => this.session()?.role === 'admin');

@@ -10,7 +10,7 @@
  */
 
 /**
- * Déconnexion unique : l'agent quitte MIAM ET sa session CAS.
+ * Déconnexion unique : l'utilisateur quitte MIAM ET sa session CAS.
  *
  * Contrats vérifiés :
  * - « Se déconnecter » ferme d'abord la session du module BFF (`POST /bff/logout`, simulé en 204) puis
@@ -30,7 +30,7 @@ test.describe('Déconnexion', () => {
     await withSession(page);
     await mockActuator(page, [], []);
 
-    await page.goto('/users');
+    await page.goto('/cas/users');
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
 
     await page.waitForURL(casUrlPattern('logout'));

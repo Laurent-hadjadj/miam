@@ -23,16 +23,19 @@ import {
 } from '../core/api-config';
 
 /**
- * Information des personnes (RGPD, art. 13 et 14) : page publique, accessible avant comme après
- * la connexion. Les mentions propres à l'organisation (responsable de traitement, contact du DPO,
- * base légale) viennent de la configuration du BFF ; à défaut, des formulations neutres.
+ * Information des personnes (RGPD, art. 13 et 14) : page publique, accessible
+ * avant comme après la connexion. Les mentions propres à l'organisation
+ * (responsable de traitement, contact du DPO, base légale) viennent de la
+ * configuration du BFF ; à défaut, des formulations neutres.
  *
- * Route : `informations` (chargée à la demande, sans garde). Aucune entrée ni sortie. Dépendances :
- * CasAuthService (savoir si un agent est connecté), Location (retour arrière), BrandHeader et les
- * constantes `PRIVACY_*` / `AUDIT_RETENTION_MONTHS` de `core/api-config.ts`.
+ * Route : `informations` (chargée à la demande, sans garde). Aucune entrée ni
+ * sortie. Dépendances : CasAuthService (savoir si un utilisateur est connecté),
+ * Location (retour arrière), BrandHeader et les constantes `PRIVACY_*` /
+ * `AUDIT_RETENTION_MONTHS` de `core/api-config.ts`.
  *
- * Elle n'affiche aucune donnée personnelle réelle : seulement le texte d'information. Quand rien n'est
- * renseigné, elle renvoie au DPO et au registre des traitements au lieu d'inventer une mention.
+ * Elle n'affiche aucune donnée personnelle réelle : seulement le texte
+ * d'information. Quand rien n'est renseigné, elle renvoie au DPO et au registre
+ * des traitements au lieu d'inventer une mention.
  */
 @Component({
   selector: 'app-informations',
@@ -56,8 +59,9 @@ export class Informations {
   protected readonly retentionMonths = AUDIT_RETENTION_MONTHS;
 
   /**
-   * Revient à la page précédente de l'historique du navigateur : la page est atteinte depuis l'accueil
-   * comme depuis la console, il n'y a donc pas de destination fixe.
+   * Revient à la page précédente de l'historique du navigateur : la page est
+   * atteinte depuis l'accueil comme depuis la console, il n'y a donc pas de
+   * destination fixe.
    */
   back(): void {
     this.location.back();

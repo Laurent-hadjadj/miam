@@ -71,7 +71,7 @@ async function expectNoViolations(page: Page): Promise<void> {
 }
 
 /**
- * Prépare une page de gestion réaliste : agent connecté et données simulées (deux comptes TOTP, un
+ * Prépare une page de gestion réaliste : utilisateur connecté et données simulées (deux comptes TOTP, un
  * appareil de confiance, une session SSO pour `alice.martin`, une entrée de journal).
  *
  * @param page page Playwright, avant `page.goto`.
@@ -124,7 +124,7 @@ for (const theme of THEMES) {
 
     test('page de gestion (3 onglets)', async ({ page }) => {
       await seed(page);
-      await page.goto('/users');
+      await page.goto('/cas/users');
       await expect(page.getByRole('table', { name: 'Comptes TOTP' })).toBeVisible();
       await expectNoViolations(page);
       for (const tab of ['Appareils de confiance', 'Sessions SSO']) {
@@ -142,7 +142,7 @@ for (const theme of THEMES) {
       await page.route('**/api/multifactorTrustedDevices/alice.martin', (r) =>
         r.fulfill({ contentType: 'application/json', body: JSON.stringify([makeDevice('alice.martin')]) }),
       );
-      await page.goto('/users/alice.martin');
+      await page.goto('/cas/users/alice.martin');
       await expect(page.getByRole('heading', { level: 1 })).toContainText('alice.martin');
       await expectNoViolations(page);
     });
@@ -154,9 +154,48 @@ for (const theme of THEMES) {
       await expectNoViolations(page);
     });
 
+    test('synthèse et pages privacyIDEA', async ({ page }) => {
+      await seed(page);
+      await page.route('**/env.js', (r) =>
+        r.fulfill({ contentType: 'text/javascript', body: "window.__env = { modules: ['cas', 'privacyidea'] };" }),
+      );
+      const jeton = {
+        serial: 'TOTP0001', type: 'totp', active: true, revoked: false, locked: false, failCount: 1, maxFail: 10, count: 0,
+        description: 'Poste', username: 'alice.martin', userRealm: 'utilisateurs', rolloutState: '',
+        createdAt: '2026-12-14T16:01:52.000Z', assignedAt: null, lastAuthAt: null,
+      };
+      await page.route('**/bff/privacyidea/**', (r) => {
+        const chemin = new URL(r.request().url()).pathname;
+        const corps = chemin.endsWith('/summary')
+          ? { tokens: 1, disabled: 0, unassigned: 0, challenges: 0 }
+          : chemin.endsWith('/tokens')
+            ? { count: 1, page: 1, pagesize: 15, tokens: [jeton] }
+            : chemin.endsWith('/challenges')
+              ? { count: 0, challenges: [] }
+              : { count: 1, page: 1, pagesize: 15, entries: [{ id: 1, date: '2026-12-14T16:02:11.000Z', action: 'POST /validate/check', success: false, administrator: '', user: 'alice.martin', realm: 'utilisateurs', serial: 'TOTP0001', tokenType: 'totp', info: 'wrong otp value' }] };
+        return r.fulfill({ contentType: 'application/json', body: JSON.stringify(corps) });
+      });
+
+      await page.goto('/synthese');
+      await expect(page.getByTestId('compteur-pi-jetons')).toHaveText('1');
+      await expectNoViolations(page);
+
+      await page.goto('/privacyidea/tokens');
+      await expect(page.getByRole('table', { name: 'Jetons privacyIDEA' })).toBeVisible();
+      await expectNoViolations(page);
+
+      await page.goto('/privacyidea/challenges');
+      await expect(page.getByText('Aucun défi en cours.')).toBeVisible();
+      await expectNoViolations(page);
+
+      await page.goto('/privacyidea/audit');
+      await expect(page.getByRole('table', { name: "Journal d'audit privacyIDEA" })).toBeVisible();
+      await expectNoViolations(page);
+    });
+
     test('boîte de confirmation ouverte', async ({ page }) => {
       await seed(page);
-      await page.goto('/users');
+      await page.goto('/cas/users');
       await page.getByRole('button', { name: /Supprimer le compte TOTP de alice.martin/ }).click();
       await expect(page.getByRole('alertdialog')).toBeVisible();
       await expectNoViolations(page);
@@ -167,7 +206,7 @@ for (const theme of THEMES) {
 test.describe('Accessibilité — clavier et lecteurs d’écran', () => {
   test('la boîte de confirmation est nommée, prend le focus, se ferme avec Échap et rend le focus', async ({ page }) => {
     await seed(page);
-    await page.goto('/users');
+    await page.goto('/cas/users');
     const trigger = page.getByRole('button', { name: /Supprimer le compte TOTP de alice.martin/ });
     await trigger.focus();
     await page.keyboard.press('Enter');
@@ -186,7 +225,7 @@ test.describe('Accessibilité — clavier et lecteurs d’écran', () => {
     await page.route('**/api/multifactorTrustedDevices/*', (r) =>
       r.request().method() === 'DELETE' ? r.fulfill({ status: 200, body: '' }) : r.continue(),
     );
-    await page.goto('/users');
+    await page.goto('/cas/users');
     const live = page.locator('app-notification output');
     expect(await live.evaluate((el) => el.tagName)).toBe('OUTPUT');
     await expect(live).toHaveText('');
@@ -201,7 +240,7 @@ test.describe('Accessibilité — clavier et lecteurs d’écran', () => {
 
   test('le lien d’évitement mène au contenu principal sans changer d’URL', async ({ page }) => {
     await seed(page);
-    await page.goto('/users');
+    await page.goto('/cas/users');
     await page.keyboard.press('Tab');
     const skip = page.getByRole('link', { name: 'Aller au contenu principal' });
     await expect(skip).toBeFocused();
@@ -213,8 +252,8 @@ test.describe('Accessibilité — clavier et lecteurs d’écran', () => {
 
   test('la navigation marque la page courante et le focus passe au contenu après navigation', async ({ page }) => {
     await seed(page);
-    await page.goto('/users');
-    await expect(page.getByRole('link', { name: 'Utilisateurs' })).toHaveAttribute('aria-current', 'page');
+    await page.goto('/cas/users');
+    await expect(page.getByRole('link', { name: 'CAS : gestion des utilisateurs' })).toHaveAttribute('aria-current', 'page');
     await page.getByRole('link', { name: 'Journal' }).click();
     await expect(page.getByRole('link', { name: 'Journal' })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('main#contenu')).toBeFocused();
@@ -238,7 +277,7 @@ test.describe('Accessibilité — clavier et lecteurs d’écran', () => {
   test('pages de gestion : titre de document et un seul h1', async ({ page }) => {
     await seed(page);
     const pages: [string, string][] = [
-      ['/users', 'Utilisateurs - MIAM'],
+      ['/cas/users', 'Utilisateurs - MIAM'],
       ['/journal', "Journal d'activité - MIAM"],
     ];
     for (const [url, title] of pages) {
@@ -250,7 +289,7 @@ test.describe('Accessibilité — clavier et lecteurs d’écran', () => {
 
   test('la pastille de session est aussi exprimée en texte', async ({ page }) => {
     await seed(page);
-    await page.goto('/users');
+    await page.goto('/cas/users');
     const row = page.getByRole('row').filter({ hasText: 'alice.martin' });
     await expect(row.locator('.visually-hidden').first()).toHaveText(/Session active/);
     const other = page.getByRole('row').filter({ hasText: 'bob.bernard' });

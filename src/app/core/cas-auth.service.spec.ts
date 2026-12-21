@@ -95,11 +95,11 @@ describe('CasAuthService', () => {
     // Pas de flush : la suite (redirection vers CAS) navigue hors de la page.
   });
 
-  it('agent authentifié mais non habilité (403) : aucune session, résultat distinct', () => {
+  it('utilisateur authentifié mais non habilité (403) : aucune session, résultat distinct', () => {
     const { service, http } = setup();
     let result: string | undefined;
     service.validateTicket('ST-x').subscribe((r) => (result = r));
-    http.expectOne('/bff/session').flush({ error: 'agent non habilité' }, { status: 403, statusText: 'Forbidden' });
+    http.expectOne('/bff/session').flush({ error: 'utilisateur non habilité' }, { status: 403, statusText: 'Forbidden' });
     expect(result).toBe('non-habilite');
     expect(service.isAuthenticated()).toBe(false);
   });

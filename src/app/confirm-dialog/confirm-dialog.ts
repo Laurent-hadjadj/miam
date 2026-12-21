@@ -17,7 +17,7 @@ import { MatButtonModule } from '@angular/material/button';
 export interface ConfirmDialogData {
   /** Titre de la boîte, rendu en `h2` : c'est le nom accessible annoncé à l'ouverture. */
   title: string;
-  /** Texte de la question posée à l'agent, annoncé après le titre. */
+  /** Texte de la question posée à l'utilisateur, annoncé après le titre. */
   message: string;
   /** Libellé du bouton de confirmation (ex. « Supprimer »). */
   confirmLabel: string;

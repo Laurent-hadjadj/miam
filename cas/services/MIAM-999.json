@@ -2,7 +2,7 @@
   "@class" : "org.apereo.cas.services.CasRegisteredService",
   "serviceId" : "^https://miam\\.exemple\\.fr(/.*)?$",
   "name" : "MIAM",
-  "description" : "MIAM - console d'administration des comptes TOTP, appareils de confiance et sessions SSO pour le centre de services. MFA obligatoire, groupes AD (memberOf) libérés pour déduire le profil de l'agent.",
+  "description" : "MIAM - console d'administration des comptes TOTP, appareils de confiance et sessions SSO pour le centre de services. MFA obligatoire, groupes AD (memberOf) libérés pour déduire le profil de l'utilisateur.",
   "id" : 999,
   "evaluationOrder" : 0,
   "attributeReleasePolicy" : {

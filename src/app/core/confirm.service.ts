@@ -27,7 +27,7 @@ export class ConfirmService {
    * Ouvre la boîte de confirmation.
    *
    * @param data titre, message et libellé du bouton de confirmation (voir `ConfirmDialogData`).
-   * @returns un flux qui émet une seule fois à la fermeture : `true` si l'agent confirme, `false` s'il
+   * @returns un flux qui émet une seule fois à la fermeture : `true` si l'utilisateur confirme, `false` s'il
    *   annule ou ferme la boîte (Échap par exemple).
    */
   ask(data: ConfirmDialogData): Observable<boolean> {

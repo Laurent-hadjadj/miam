@@ -21,21 +21,24 @@ import { CasAuthService } from './core/cas-auth.service';
 import { AppFooter } from './app-footer/app-footer';
 import { ThemeSwitch } from './theme-switch/theme-switch';
 import { ThemeService } from './core/theme.service';
+import { ModulesService } from './core/modules.service';
 import { ResponsiveService } from './core/responsive.service';
 import { Notification } from './notification/notification';
 import { ENVIRONMENT } from './core/api-config';
 
 /**
- * Composant racine : squelette de l'application (barre d'outils, zone de contenu routée, pied de page,
- * zone de notifications).
+ * Composant racine : squelette de l'application (barre d'outils, zone de contenu
+ * routée, pied de page, zone de notifications).
  *
- * La barre d'outils n'est affichée que pour un utilisateur connecté (`authService.isAuthenticated`) ; ce
- * n'est qu'un confort d'affichage, l'accès aux données reste contrôlé par le module BFF.
+ * La barre d'outils n'est affichée que pour un utilisateur connecté
+ * (`authService.isAuthenticated`) ; ce n'est qu'un confort d'affichage, l'accès
+ * aux données reste contrôlé par le module BFF.
  *
- * Accessibilité : lien d'évitement vers le contenu (`#contenu`) et déplacement du focus vers ce
- * contenu après chaque navigation.
+ * Accessibilité : lien d'évitement vers le contenu (`#contenu`) et déplacement
+ * du focus vers ce contenu après chaque navigation.
  *
- * Ne fait PAS : aucun appel réseau, aucune décision d'autorisation (voir `core/cas-auth.guard.ts`).
+ * Ne fait PAS : aucun appel réseau, aucune décision d'autorisation (voir
+ * `core/cas-auth.guard.ts`).
  */
 @Component({
   selector: 'app-root',
@@ -49,6 +52,8 @@ export class App {
   // Instancié ici pour appliquer le thème (data-theme, favicons) sur toutes les pages, pas seulement les publiques.
   protected readonly themeService = inject(ThemeService);
   private readonly responsiveService = inject(ResponsiveService);
+  /** Modules déployés : le lien « Synthèse » n'existe que s'il y en a plusieurs. */
+  protected readonly modules = inject(ModulesService);
   private readonly router = inject(Router);
 
   /** S'abonne aux fins de navigation pour y replacer le focus (désabonnement automatique à la destruction). */
@@ -78,8 +83,9 @@ export class App {
   });
 
   /**
-   * Chemin (relatif à la balise base) du logo de la barre d'outils : icône seule en mode compact,
-   * version horizontale sinon, déclinaison bleue ou orange selon le thème courant.
+   * Chemin (relatif à la balise base) du logo de la barre d'outils : icône seule
+   * en mode compact, version horizontale sinon, déclinaison bleue ou orange
+   * selon le thème courant.
    */
   protected readonly logoUrl = computed(() => {
     const orange = this.themeService.theme() === 'orange';
@@ -100,7 +106,7 @@ export class App {
     document.getElementById('contenu')?.focus();
   }
 
-  /** Déconnexion de l'agent : délègue à `CasAuthService.logout` (session du module BFF puis déconnexion de serveur CAS). */
+  /** Déconnexion de l'utilisateur : délègue à `CasAuthService.logout` (session du module BFF puis déconnexion de serveur CAS). */
   logout(): void {
     this.authService.logout();
   }

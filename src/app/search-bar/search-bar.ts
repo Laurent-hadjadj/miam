@@ -9,8 +9,7 @@
  *  https://www.gnu.org/licenses/agpl-3.0.html
  */
 
-
-import { Component, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
@@ -35,6 +34,9 @@ import { MatIconModule } from '@angular/material/icon';
 export class SearchBar {
   /** Émet le contenu actuel du champ à chaque saisie, collage ou effacement (chaîne vide comprise). */
   readonly searchChange = output<string>();
+
+  /** Libellé du champ (placeholder et nom accessible) ; « Rechercher un utilisateur » par défaut. */
+  readonly label = input('Rechercher un utilisateur');
 
   /** Gestionnaire de l'événement `input` du champ : relaie sa valeur via la sortie `searchChange`. */
   onSearch(event: Event): void {

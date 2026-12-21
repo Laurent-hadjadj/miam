@@ -17,6 +17,7 @@ import { of } from 'rxjs';
 import { NotificationService } from '../core/notification.service';
 import { ConfirmService } from '../core/confirm.service';
 import { AuditLogEntry } from '../core/models';
+import { ModulesService } from '../core/modules.service';
 import { Journal } from './journal';
 
 /** Fabrique une entrée de journal ; `target` nul représente une action sans compte précis (suppression en masse). */
@@ -51,6 +52,26 @@ describe('Journal', () => {
     return { component, snack };
   }
 
+  it('colonne Service : CAS par défaut (entrées d\'avant la 2.0.0), privacyIDEA pour ses actions', () => {
+    const { component } = setup([entry('alice', 'bob'), { ...entry('carol', 'TOTP0001', 'PI_DELETE_TOKEN'), source: 'privacyidea' }]);
+    const [cas, pi] = component.filteredEntries();
+    expect(component.sourceLabel(cas)).toBe('CAS');
+    expect(component.sourceLabel(pi)).toBe('privacyIDEA');
+    expect(component.actionLabel('PI_DELETE_TOKEN')).toBe('Suppression jeton privacyIDEA');
+  });
+
+  it('tuiles par motif : celles de privacyIDEA seulement si le module est déployé', () => {
+    const { component } = setup([{ ...entry('alice', 'TOTP0001', 'PI_DELETE_TOKEN'), source: 'privacyidea' }]);
+    expect(component.actionCounts().map((c) => c.action)).toEqual(['DELETE_TOTP_ACCOUNT', 'REVOKE_TRUSTED_DEVICE', 'REVOKE_SSO_SESSION']);
+
+    TestBed.resetTestingModule();
+    vi.spyOn(ModulesService.prototype, 'has').mockReturnValue(true);
+    const avec = setup([{ ...entry('alice', 'TOTP0001', 'PI_DELETE_TOKEN'), source: 'privacyidea' }]).component;
+    const counts = Object.fromEntries(avec.actionCounts().map((c) => [c.action, c.count]));
+    expect(counts['PI_DELETE_TOKEN']).toBe(1);
+    expect(Object.keys(counts)).toHaveLength(8);
+  });
+
   it('charge les entrées du journal', () => {
     const { component } = setup([entry('alice', 'bob'), entry('carol', 'dave')]);
     expect(component.loading()).toBe(false);
@@ -69,13 +90,13 @@ describe('Journal', () => {
     expect(rows[0].textContent).toContain('alice');
 
     // La cible est un simple <span> (texte brut, pas cliquable)
-    const target = rows[0].querySelector('td:nth-child(4) span') as HTMLElement;
+    const target = rows[0].querySelector('td:nth-child(5) span') as HTMLElement;
     expect(target).toBeTruthy();
     expect(target.textContent).toContain('bob');
     expect(component.filteredEntries()).toHaveLength(2);
   });
 
-  it('filtre indépendamment sur l\'agent qui a agi et sur le compte concerné (insensible à la casse)', () => {
+  it('filtre indépendamment sur l\'utilisateur qui a agi et sur le compte concerné (insensible à la casse)', () => {
     const { component } = setup([entry('alice', 'bob'), entry('alice', 'carol'), entry('dave', 'bob')]);
 
     component.onActorFilter('ALI');
@@ -197,7 +218,7 @@ describe('Journal', () => {
     const { component } = setup([]);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     component.viewTarget('bob');
-    expect(navigate).toHaveBeenCalledWith(['/users', 'bob']);
+    expect(navigate).toHaveBeenCalledWith(['/cas/users', 'bob']);
   });
 
   it('signale l\'échec de chargement', () => {

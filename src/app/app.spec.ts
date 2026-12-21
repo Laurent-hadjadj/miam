@@ -51,11 +51,11 @@ describe('App', () => {
     expect(root.querySelector('app-footer')).not.toBeNull();
   });
 
-  it('connecté : barre d\'outils avec logo, navigation, nom de l\'agent et bascule de thème', () => {
+  it('connecté : barre d\'outils avec logo, navigation, nom de l\'utilisateur et bascule de thème', () => {
     const { root } = create(true);
     expect(root.querySelector('mat-toolbar img.toolbar-logo')?.getAttribute('src')).toBe('images/logo-horizontal.svg');
     expect(root.querySelector('.toolbar-title')?.textContent).toContain('Administration TOTP');
-    expect(root.querySelector('.username')?.textContent?.trim()).toBe('Agent connecté : alice');
+    expect(root.querySelector('.username')?.textContent?.trim()).toBe('Utilisateur connecté : alice');
     expect(root.querySelector('mat-toolbar app-theme-switch')).not.toBeNull();
     expect(root.querySelectorAll('mat-toolbar a')).toHaveLength(3);
   });
@@ -78,7 +78,7 @@ describe('App', () => {
     expect(root.querySelector('img.toolbar-logo')?.getAttribute('src')).toBe('images/logo.svg');
     expect(root.querySelector('.toolbar-title')).toBeNull();
     const links = Array.from(root.querySelectorAll('mat-toolbar a'));
-    expect(links.map((l) => l.getAttribute('aria-label'))).toEqual(['Utilisateurs', 'Journal', 'Informations sur vos données personnelles']);
+    expect(links.map((l) => l.getAttribute('aria-label'))).toEqual(['CAS : gestion des utilisateurs', 'Journal', 'Informations sur vos données personnelles']);
     expect(links.map((l) => l.textContent?.trim())).toEqual(['people', 'history', 'info']);
   });
 

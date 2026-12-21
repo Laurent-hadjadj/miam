@@ -30,9 +30,11 @@
         @for (account of accounts(); track account.id) {
           <div class="entry-row">
             @if (isAdmin()) {
-              <button mat-flat-button type="button" class="btn-delete" (click)="deleteAccount(account)" title="Supprimer le compte TOTP" [attr.aria-label]="'Supprimer le compte TOTP ' + account.name">
-                <span aria-hidden="true">🗑️</span> Supprimer
-              </button>
+              <span class="action-slot">
+                <button mat-icon-button type="button" class="danger" (click)="deleteAccount(account)" matTooltip="Supprimer le compte TOTP" [attr.aria-label]="'Supprimer le compte TOTP ' + account.name">
+                  <mat-icon aria-hidden="true">delete</mat-icon>
+                </button>
+              </span>
             }
             <div class="entry-text">
               <div class="entry-title">{{ account.name }}</div>
@@ -55,9 +57,11 @@
         @for (device of devices(); track device.id) {
           <div class="entry-row">
             @if (isAdmin()) {
-              <button mat-flat-button type="button" class="btn-delete" (click)="revokeDevice(device)" title="Révoquer l'appareil de confiance" [attr.aria-label]="'Révoquer l’appareil ' + device.name">
-                <span aria-hidden="true">🗑️</span> Révoquer
-              </button>
+              <span class="action-slot">
+                <button mat-icon-button type="button" class="danger" (click)="revokeDevice(device)" matTooltip="Révoquer l'appareil de confiance" [attr.aria-label]="'Révoquer l’appareil ' + device.name">
+                  <mat-icon aria-hidden="true">phonelink_erase</mat-icon>
+                </button>
+              </span>
             }
             <div class="entry-text">
               <div class="entry-title">{{ device.name }}</div>
@@ -80,9 +84,11 @@
         @for (session of sessions(); track session.ticket_granting_ticket) {
           <div class="entry-row">
             @if (isAdmin()) {
-              <button mat-flat-button type="button" class="btn-delete" (click)="revokeSession(session)" title="Révoquer la session SSO" [attr.aria-label]="'Révoquer la session SSO de ' + username()">
-                <span aria-hidden="true">🗑️</span> Révoquer
-              </button>
+              <span class="action-slot">
+                <button mat-icon-button type="button" class="danger" (click)="revokeSession(session)" matTooltip="Révoquer la session SSO" [attr.aria-label]="'Révoquer la session SSO de ' + username()">
+                  <mat-icon aria-hidden="true">logout</mat-icon>
+                </button>
+              </span>
             }
             <div class="entry-text">
               <div class="entry-title">{{ session.authentication_date_formatted | date: 'dd/MM/yyyy HH:mm' : 'UTC' }}</div>

@@ -4,6 +4,40 @@ Toutes les évolutions notables de MIAM sont documentées dans ce fichier.
 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [2.0.0] - 2026-12-21
+
+### Ajouté
+
+- **Module privacyIDEA CE** : instance de test locale (`privacyidea/docker-compose.yml`, `.env.example`), scripts d'amorçage (`privacyidea/amorcer.sh`) et de relevé des réponses réelles de l'API (`privacyidea/releve-api.sh`).
+- **Modules (`MIAM_MODULES`)** : `cas` (défaut, comportement de la 1.x) ou `cas,privacyidea`. CAS est obligatoire ; un module inconnu, une liste sans `cas` ou privacyIDEA sans son compte de service (`PRIVACYIDEA_BASE_URL`, `_USERNAME`, `_PASSWORD`, `_REALM`) refusent le démarrage. `/env.js` expose la liste des noms, jamais de secret.
+- **Page de synthèse** (`/synthese`, plusieurs modules seulement) : une carte par module, compteurs CAS (comptes TOTP, appareils, sessions) chargés indépendamment, et compteurs privacyIDEA (jetons, désactivés, non assignés). Avec CAS seul, la route renvoie vers la gestion CAS.
+- Documentation : [Intégration privacyIDEA](docs/architecture/integration-privacyidea.md), [Architecture 2.0.0](docs/architecture/architecture-2.0.0.md) et [Instance privacyIDEA de test](docs/developpement/privacyidea-local.md).
+
+- **privacyIDEA en lecture seule** (module `privacyidea`) : routes `/bff/privacyidea/{summary,tokens,challenges,audit}` (`server/modules/privacyidea.js`), pages `/privacyidea/tokens`, `/privacyidea/challenges` et `/privacyidea/audit` (pagination, tri et recherche côté serveur, filtres de statut et de résultat), et carte de synthèse avec ses compteurs. Le BFF s'authentifie avec le compte de service (JWT gardé en mémoire, renouvelé avant expiration ou après un 401), n'émet que des `GET`, filtre chaque réponse par liste blanche (ni graine, ni adresse IP, ni données de défi) et valide les paramètres. Serveur privacyIDEA factice pour les tests (`server/test/fake-privacyidea.js`).
+
+### Modifié
+
+- Pages privacyIDEA : barre de recherche sans libellé tronqué et alignée sur le filtre voisin (le champ ne réserve plus de zone d'aide sous lui, ce qui profite aussi à la page CAS), en-têtes de tableau alignés sur les cellules, onglets regroupés à gauche.
+- Environnement de test complet en Docker (`docker/environnement-test/`) : MongoDB, CAS 7.3.9 (votre `cas.war` monté, jamais commité) et MIAM, avec les fichiers prêts à l'emploi (fichier de service, `application.yml` CAS, déclencheur MFA, variables de MIAM) et deux comptes fictifs (`sophie.petit-coeur` administrateur, `marc.lecoq` consultation) dont le TOTP est amorcé par script ; privacyIDEA en option. Liste des modules CAS requis documentée ; parcours de connexion vérifié pour les deux profils.
+- Compatibilité CAS : MIAM est vérifiée avec Apereo CAS 6.6.15.2 et 7.3.9.
+- Boîtes de dialogue (confirmations comprises) : coins à 8 px au lieu de 28 px, par le réglage `mat.dialog-overrides` de `src/styles.scss`, en cohérence avec les boutons carrés.
+- Pages CAS (comptes TOTP, appareils, sessions SSO, détail d'un utilisateur) : les gros boutons « Afficher » / « Supprimer » / « Révoquer » deviennent des **icônes avec infobulle**, comme sur privacyIDEA, dans des emplacements de largeur fixe (style commun `.action-slots` dans `styles.scss`) ; le nom accessible (`aria-label`) est inchangé, la suppression est en rouge. La boîte de confirmation garde son bouton rouge avec libellé.
+- Actions des jetons privacyIDEA : quatre emplacements fixes (activer ou désactiver, remise à zéro, retrait d'assignation, suppression), une action indisponible laisse son emplacement vide pour que chaque icône garde sa place ; infobulles accessibles au clavier ; suppression en rouge.
+- Synthèse : les boutons « Gérer … » sont alignés sur la même ligne, quel que soit le nombre de compteurs de chaque carte.
+
+- **Barre de recherche** : le libellé du champ est configurable (défaut inchangé).
+- **Routes** : la gestion CAS passe sous `/cas/users` et `/cas/users/:username`. Les adresses de la 1.x (`/users`, `/users/:username`) **redirigent** vers les nouvelles. `/journal` et `/informations` restent inchangées.
+- **BFF** : le relais CAS (`/api`, inchangé) est extrait dans `server/modules/cas.js` ; `server/app.js` monte les modules actifs. Aucun changement de comportement pour un déploiement CAS seul.
+- Certificats privés : `PRIVACYIDEA_CA_FILE` (fichier PEM de confiance) et `PRIVACYIDEA_TLS_SERVERNAME` (nom attendu dans le certificat) pour joindre un privacyIDEA auto-signé par son adresse IP, sans désactiver la vérification TLS (nouveau `server/modules/pi-fetch.js`). Le journal technique indique désormais la cause réseau d'un échec (`ENOTFOUND`, `DEPTH_ZERO_SELF_SIGNED_CERT`…).
+- Outils : `privacyidea/exporter-certificat.cjs` (enregistre le certificat du serveur), `privacyidea/verifier-autre.cjs` (vérifie filtres, tri, pagination et dates sur une instance réelle).
+- Compteurs sur les pages privacyIDEA, comme sur la page CAS : jetons, désactivés, non assignés et défis (page Jetons) ; entrées, succès et échecs (journal, les échecs passent en alerte visuelle) ; défis en cours (page Défis). Nouvelle route BFF `GET /bff/privacyidea/audit-summary` (3 lectures du journal, gardées 30 s).
+- **Actions sur les jetons privacyIDEA (étape 4)**, réservées au profil administrateur et toujours sur UN jeton désigné par sa série : désactiver / activer, remettre à zéro le compteur d'échecs, retirer l'assignation, supprimer. Confirmation avant chaque action, notification, rechargement de la liste et des compteurs. Routes du BFF `POST /bff/privacyidea/tokens/<série>/{disable,enable,reset,unassign}` et `DELETE /bff/privacyidea/tokens/<série>` : profil administrateur (403 sans appel amont), série validée (400), jeton retrouvé (404), entrée du journal MIAM seulement après un succès. Aucune action en masse.
+- **Journal MIAM** : colonne `source` (cas, privacyidea) et colonne « Service » dans la page Journal ; cinq nouveaux motifs (`PI_*`), affichés dans les tuiles seulement si le module privacyIDEA est déployé. Une base d'avant la 2.0.0 est migrée au démarrage (ses entrées deviennent `cas`).
+- Outil : `npm run privacyidea:factice` (serveur privacyIDEA factice sur 127.0.0.1:8080, mêmes jetons fictifs que les tests) pour essayer l'interface sans Docker.
+- Client privacyIDEA du BFF : `post` et `delete` (un 401 est rejoué une fois : la requête n'avait pas été exécutée).
+- Tests : 188 unitaires (+59), 94 BFF (+40), 74 e2e simulés (+14), et 13 tests e2e sur l'environnement réel (`npm run e2e:stack`, hors CI) : connexion CAS avec TOTP, profils administrateur et consultation, suppression d'un compte TOTP, puis pour privacyIDEA la synthèse, les jetons, les défis, le journal d'audit et les cinq actions d'écriture relues directement dans privacyIDEA.
+- Interface : le bouton « Utilisateurs » de la barre d'outils devient « CAS » (nom accessible « CAS : gestion des utilisateurs »), et les onglets des pages privacyIDEA passent au-dessus du tableau, comme sur la page CAS.
+
 ## [1.3.2] - 2026-12-14
 
 ### Sécurité
@@ -51,7 +85,7 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Modifié
 
-- **Journal ouvert au profil consultation** : `GET /bff/audit-log` n'exige plus le profil administrateur, le lien et la page « Journal » ainsi que la tuile « Suppressions journalisées » sont visibles par la consultation. Le journal n'affichant que l'agent, l'action, le compte concerné et l'heure, le BFF ne renvoie plus le champ `detail` (clé d'appareil, TGT), y compris pour les anciennes entrées ; il reste en base. `adminGuard` et `requireAdmin` sont supprimés (code mort) ;
+- **Journal ouvert au profil consultation** : `GET /bff/audit-log` n'exige plus le profil administrateur, le lien et la page « Journal » ainsi que la tuile « Suppressions journalisées » sont visibles par la consultation. Le journal n'affichant que l'utilisateur, l'action, le compte concerné et l'heure, le BFF ne renvoie plus le champ `detail` (clé d'appareil, TGT), y compris pour les anciennes entrées ; il reste en base. `adminGuard` et `requireAdmin` sont supprimés (code mort) ;
 
 ### Corrigé
 
@@ -120,8 +154,8 @@ Première version livrable : console d'administration des comptes TOTP, appareil
 - **Comptes TOTP** : Liste, recherche, pagination, détail par utilisateur, suppression. Les secrets (`secretKey`, `validationCode`, codes de secours) sont retirés par le BFF et n'atteignent jamais le navigateur ;
 - **Appareils de confiance** : Liste, détail, révocation ;
 - **Sessions SSO** : Liste, détail, révocation (vraie déconnexion CAS), pastille « session active » sur chaque utilisateur ;
-- **Suppression en cascade** : Un compte TOTP n'est supprimé qu'après la révocation de ses appareils de confiance (aucun appareil orphelin, aucune suppression si une révocation échoue) ; supprimer son propre compte déconnecte l'agent ;
-- **Journal d'activité** : Qui a supprimé quel compte, appareil ou session, et quand, avec l'identité réelle de l'agent (SQLite propre au module BFF), uniquement sur succès. Page dédiée avec double filtre (agent / compte concerné), compteur d'alerte à 1 000 000 d'entrées et **purge automatique** (`AUDIT_RETENTION_MONTHS`, 12 mois par défaut, 6 à 12 autorisés) ;
+- **Suppression en cascade** : Un compte TOTP n'est supprimé qu'après la révocation de ses appareils de confiance (aucun appareil orphelin, aucune suppression si une révocation échoue) ; supprimer son propre compte déconnecte l'utilisateur ;
+- **Journal d'activité** : Qui a supprimé quel compte, appareil ou session, et quand, avec l'identité réelle de l'utilisateur (SQLite propre au module BFF), uniquement sur succès. Page dédiée avec double filtre (utilisateur / compte concerné), compteur d'alerte à 1 000 000 d'entrées et **purge automatique** (`AUDIT_RETENTION_MONTHS`, 12 mois par défaut, 6 à 12 autorisés) ;
 - **Thèmes** : Thèmes orange (défaut) et bleu, bascule dynamique disponible avant et après connexion, préférence mémorisée en cookie, logos et favicons assortis, couleur primaire alignée sur le thème ;
 - **Responsive** : Points de rupture Angular Material (`xsmall` à `xlarge`) pilotés par un service, logos adaptés (icône seule sur petit écran), barre d'outils et pied de page condensés en mobile, accueil sans défilement sur 375×667 ;
 - **Accessibilité** : Audit axe-core (WCAG 2.1 AA, contraste inclus) de toutes les pages dans les deux thèmes, repères et titres, lien d'évitement, focus après navigation, `aria-*` contextuels, messages de résultat dans une zone `<output>`, boîte de confirmation `alertdialog` (remplace `confirm()`), pastille de session aussi en texte, boutons à coins carrés, cibles tactiles 44 px ;
@@ -133,7 +167,7 @@ Première version livrable : console d'administration des comptes TOTP, appareil
 - **Déploiement** : Image Docker et exemple Docker Compose, volume du journal, démarrage **refusé en production** sans `SESSION_SECRET`, `ACTUATOR_USERNAME` et `ACTUATOR_PASSWORD` ; **environnement** : variable `ENVIRONMENT` (DEV/INT/REC/PRD) propagée du `.env` au navigateur, badge visuel dans l'en-tête ;
 - **Tests** : 123 tests unitaires Angular (95 % de lignes couvertes, seuils bloquants à 85 %), 52 tests du module BFF (98 % de lignes), 60 tests Playwright avec backend entièrement simulé ;
 - **Sécurité** : Scan ZAP actif (0 échec, 111 contrôles réussis, 2 avertissements sans objet), `npm audit` sans vulnérabilité ;
-- **Habilitations** : Profil de l'agent déduit des groupes AD (`memberOf`) libérés par CAS : *administration* (suppression, révocation, journal) ou *consultation* (lecture seule) ; un agent hors des groupes n'ouvre pas de session ; droits appliqués par le BFF (403), boutons masqués dans l'interface ; aucune table d'habilitations dans MIAM ; `ROLE_ADMIN_GROUPS` obligatoire en production ;
+- **Habilitations** : Profil de l'utilisateur déduit des groupes AD (`memberOf`) libérés par CAS : *administration* (suppression, révocation, journal) ou *consultation* (lecture seule) ; un utilisateur hors des groupes n'ouvre pas de session ; droits appliqués par le BFF (403), boutons masqués dans l'interface ; aucune table d'habilitations dans MIAM ; `ROLE_ADMIN_GROUPS` obligatoire en production ;
 - **Information des personnes** : Page publique `/informations` (responsable, finalité, durée, droits), liée depuis l'en-tête et la barre d'outils, mentions de l'organisme par `PRIVACY_*` ;
 -**Confidentialité** : Polices Roboto et Material Icons **auto-hébergées** (`@fontsource/roboto`, `material-icons`), plus aucun appel à Google Fonts ; CSP sans origine tierce ; test e2e qui échoue si une requête part vers un tiers ;
 -**Conformité** : Analyse RGPD (cartographie des données, principes de l’article 5, base légale, durées, droits, violation, AIPD, fiche de registre, plan d’action) dans `docs/conformite/rgpd.md` ;
@@ -152,9 +186,9 @@ Première version livrable : console d'administration des comptes TOTP, appareil
 - **Suppression par utilisateur uniquement** : Les API Actuator ne suppriment pas un compte TOTP par appareil, la suppression retire donc tous les comptes TOTP de la personne ;
 - **Appareils expirés invisibles** : Les API Actuator ne renvoient que les appareils de confiance non expirés ;
 - **Session SSO** : supprimer le compte TOTP n'invalide pas la session SSO déjà ouverte de l'utilisateur ; la révoquer explicitement est parfois nécessaire pour le débloquer ;
-- **Sessions BFF et limitation de débit en mémoire** : un redémarrage du module BFF déconnecte les agents et remet les compteurs à zéro ; une seule instance est supportée (plusieurs instances exigeraient un stockage partagé, type Redis, non prévu) ;
+- **Sessions BFF et limitation de débit en mémoire** : un redémarrage du module BFF déconnecte les utilisateurs et remet les compteurs à zéro ; une seule instance est supportée (plusieurs instances exigeraient un stockage partagé, type Redis, non prévu) ;
 - **Journal local** : le journal d'activité vit dans un fichier SQLite de l'instance (volume à monter) ; il ne trace que les actions passées par MIAM, pas celles faites directement sur CAS ;
-- **Un seul compte technique** côté actuator : CAS ne distingue pas les agents, seul le journal du module BFF les identifie ;
+- **Un seul compte technique** côté actuator : CAS ne distingue pas les utilisateurs, seul le journal du module BFF les identifie ;
 - **Navigateurs testés** : tests automatisés sur Chrome uniquement ;
 - **Accessibilité** : contrôlée par axe-core et par la structure du DOM, sans essai manuel avec un lecteur d’écran (outillage indisponible) ;
 - **Style** : la CSP conserve `style-src 'unsafe-inline'` (styles injectés par Angular, sans nonce).

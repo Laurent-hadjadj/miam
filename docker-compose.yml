@@ -8,6 +8,15 @@ services:
     environment:
       # Préfixe d'URL si MIAM est servi sous un chemin (ex. /miam derrière Traefik) ; vide = racine.
       PREFIX_URL: ${PREFIX_URL:-}
+      # Modules déployés : cas (défaut) ou cas,privacyidea. privacyIDEA exige CAS et son compte de service.
+      MIAM_MODULES: ${MIAM_MODULES:-cas}
+      PRIVACYIDEA_BASE_URL: ${PRIVACYIDEA_BASE_URL:-}
+      PRIVACYIDEA_USERNAME: ${PRIVACYIDEA_USERNAME:-}
+      PRIVACYIDEA_PASSWORD: ${PRIVACYIDEA_PASSWORD:-}
+      PRIVACYIDEA_REALM: ${PRIVACYIDEA_REALM:-}
+      # Chemin DANS le conteneur : le fichier PEM doit être monté (voir "volumes" ci-dessous), ex. /app/certs/privacyidea.pem.
+      PRIVACYIDEA_CA_FILE: ${PRIVACYIDEA_CA_FILE:-}
+      PRIVACYIDEA_TLS_SERVERNAME: ${PRIVACYIDEA_TLS_SERVERNAME:-}
       # CAS vu par le module BFF : hôte + contexte (/sso, /cas, /user ou aucun, selon l'application.yml du CAS).
       # C'est la seule valeur qui porte le contexte : l'API Actuator et l'adresse publique s'en déduisent.
       CAS_BASE_URL: ${CAS_BASE_URL:?à renseigner}
@@ -23,7 +32,7 @@ services:
       ACTUATOR_PASSWORD: ${ACTUATOR_PASSWORD:?à renseigner}
       SESSION_SECRET: ${SESSION_SECRET:?à renseigner}
       # Habilitations : groupes AD (noms courts, séparés par des virgules). ROLE_ADMIN_GROUPS est
-      # obligatoire ; un agent hors de ces groupes n'ouvre pas de session.
+      # obligatoire ; un utilisateur hors de ces groupes n'ouvre pas de session.
       ROLE_ADMIN_GROUPS: ${ROLE_ADMIN_GROUPS:?à renseigner}
       ROLE_CONSULT_GROUPS: ${ROLE_CONSULT_GROUPS:-}
       ROLE_ATTRIBUTE: ${ROLE_ATTRIBUTE:-memberOf}
@@ -51,6 +60,8 @@ services:
     volumes:
       # Journal d'activité SQLite - survit aux recréations du conteneur.
       - miam-audit-log:/app/server/data
+      # Certificat privé de privacyIDEA (si PRIVACYIDEA_CA_FILE est utilisé) : décommenter et adapter le chemin de l'hôte.
+      # - ./privacyidea.pem:/app/certs/privacyidea.pem:ro
 
 volumes:
   miam-audit-log:

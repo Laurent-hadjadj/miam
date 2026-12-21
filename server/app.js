@@ -33,7 +33,8 @@ const { ADMIN, extractAttributeValues, resolveRole } = require('./roles');
 const { createHealthCheck, healthHandler } = require('./health');
 const { createRateLimiter, rateLimit } = require('./rate-limit');
 const logger = require('./logger');
-const { config } = require('node:process');
+const { mountCasModule } = require('./modules/cas');
+const { mountPrivacyideaModule } = require('./modules/privacyidea');
 
 /** Nom du cookie de session BFF ; réutilisé à la déconnexion pour l'effacer. */
 const SESSION_COOKIE = 'totp-admin-session';
@@ -86,14 +87,18 @@ function openAuditLog(dbPath) {
       detail TEXT
     )
   `);
-  const insert = db.prepare('INSERT INTO audit_log (timestamp, actor, action, target, target_display, detail) VALUES (?, ?, ?, ?, ?, ?)');
+  // Colonne « source » (cas, privacyidea) ajoutée en 2.0.0 : les entrées existantes sont celles de CAS.
+  if (!db.prepare('PRAGMA table_info(audit_log)').all().some((column) => column.name === 'source')) {
+    db.exec("ALTER TABLE audit_log ADD COLUMN source TEXT NOT NULL DEFAULT 'cas'");
+  }
+  const insert = db.prepare('INSERT INTO audit_log (timestamp, actor, action, target, target_display, detail, source) VALUES (?, ?, ?, ?, ?, ?, ?)');
   const list = db.prepare(
-    'SELECT timestamp, actor, action, target, target_display, detail FROM audit_log ORDER BY id DESC LIMIT 2000',
+    'SELECT timestamp, actor, action, target, target_display, detail, source FROM audit_log ORDER BY id DESC LIMIT 2000',
   );
   const removeOlder = db.prepare('DELETE FROM audit_log WHERE timestamp < ?');
   return {
-    record(actor, action, target, target_display, detail, timestamp = new Date().toISOString()) {
-      insert.run(timestamp, actor, action, target || null, target_display || null, detail || null);
+    record(actor, action, target, target_display, detail, timestamp = new Date().toISOString(), source = 'cas') {
+      insert.run(timestamp, actor, action, target || null, target_display || null, detail || null, source);
     },
     entries: () => list.all(),
     /**
@@ -117,85 +122,10 @@ function openAuditLog(dbPath) {
   };
 }
 
-/**
- * Prépare l'entrée d'audit d'une requête DELETE, sans l'écrire : elle n'est
- * journalisée que si les API actuator répondent un succès (voir `proxyRes`), sans quoi
- * une suppression qui échoue côté CAS apparaîtrait à tort comme réussie.
- * `principal` est passé en query string par Angular pour les sessions SSO (le
- * TGT seul ne permet pas de retrouver la cible), alors que le recordKey d'un
- * appareil de confiance commence par `<principal>@...`.
- *
- * Actions préparées : `DELETE_TOTP_ACCOUNT` (un compte, ou tous si aucune cible),
- * `REVOKE_TRUSTED_DEVICE`, `REVOKE_SSO_SESSION`. Une ressource inconnue n'est pas journalisée.
- * L'acteur est toujours l'agent de la session, jamais une valeur fournie par le client.
- *
- * @param {import('express').Request} req requête DELETE du relais (`req.path` relatif à `/api`)
- * @param {import('express').Response} res
- * @param {import('express').NextFunction} next
- */
-function prepareApiDeleteAudit(req, res, next) {
-  if (req.method !== 'DELETE') {
-    return next();
-  }
-  const actor = req.session.username;
-  const [, resource, rawTarget] = req.path.split('/');
-
-  let target = null;
-  try {
-    target = rawTarget ? decodeURIComponent(rawTarget) : null;
-  } catch {
-    // Chemin mal encodé : on ne bloque pas la requête, on ne journalise
-    // simplement pas proprement sa cible.
-    target = rawTarget || null;
-  }
-
-  if (resource === 'gauthCredentialRepository') {
-    req._pendingAudit = target
-      ? { actor, action: 'DELETE_TOTP_ACCOUNT', target }
-      : { actor, action: 'DELETE_TOTP_ACCOUNT', target: null, detail: 'suppression en masse (tous les comptes)' };
-  } else if (resource === 'multifactorTrustedDevices' && target) {
-    const principal = typeof req.query.principal === 'string' ? req.query.principal : target.split('@')[0];
-    req._pendingAudit = { actor, action: 'REVOKE_TRUSTED_DEVICE', target: principal };
-  } else if (resource === 'ssoSessions' && target) {
-    const principal = typeof req.query.principal === 'string' ? req.query.principal : null;
-    req._pendingAudit = { actor, action: 'REVOKE_SSO_SESSION', target: principal };
-  }
-  return next();
-}
-
-/**
- * Champs sensibles d'un compte TOTP renvoyés par les API Actuator (secret partagé,
- * code de validation, codes de secours) : aucune page ne les affiche, ils ne
- * doivent donc jamais atteindre le navigateur (mémoire, cache, onglet Réseau).
- */
-const SENSITIVE_TOTP_FIELDS = ['secretKey', 'validationCode', 'scratchCodes'];
-
-/**
- * Retire les champs sensibles d'un compte TOTP ou d'une liste de comptes (modifie les objets en place).
- *
- * @param {object|object[]} payload réponse JSON décodée des API Actuator
- * @returns {object|object[]} la même structure, sans `SENSITIVE_TOTP_FIELDS`
- */
-function stripSensitiveTotpFields(payload) {
-  const strip = (account) => {
-    if (account && typeof account === 'object') {
-      for (const field of SENSITIVE_TOTP_FIELDS) {
-        delete account[field];
-      }
-    }
-    return account;
-  };
-  return Array.isArray(payload) ? payload.map(strip) : strip(payload);
-}
-
-/** Vrai pour une lecture (GET) des comptes TOTP : seules ces réponses sont filtrées par `stripSensitiveTotpFields`. */
-function isTotpRead(req) {
-  return req.method === 'GET' && req.path.split('/')[1] === 'gauthCredentialRepository';
-}
 
 /** Garde d'authentification : 401 tant que la session n'a pas été ouverte par `POST /bff/session`. */
 function requireSession(req, res, next) {
-  if (!req.session || !req.session.username) {
+  if (!req.session?.username) {
     return res.status(401).json({ error: 'non authentifié' });
   }
   return next();
@@ -268,6 +198,8 @@ function createApp(config) {
       `window.__env = ${JSON.stringify({
         /** on injecte le prefix d'URL */
         prefixUrl: config.prefixUrl,
+        /** modules actifs (MIAM_MODULES) : le front masque ce qui n'est pas déployé */
+        modules: config.modules ?? ['cas'],
         casBaseUrl: config.casBaseUrlPublic,
         logoUrl: config.logoUrl,
         appAuthor: config.appAuthor,
@@ -286,7 +218,7 @@ function createApp(config) {
   // de /api ou /bff.
   app.use(express.static(config.staticDir));
 
-  // Le cookie ne contient que l'identifiant de session ; le nom d'agent et le profil restent côté
+  // Le cookie ne contient que l'identifiant de session ; le nom d'utilisateur et le profil restent côté
   // serveur. `saveUninitialized: false` : aucun cookie n'est émis avant l'ouverture d'une session.
   app.use(
     session({
@@ -297,11 +229,15 @@ function createApp(config) {
       // Store mémoire par défaut : suffisant pour une instance unique, mais
       // un redémarrage du module BFF invalide les sessions en cours.
       cookie: {
+        // Domaine configurable ; omis si non défini pour conserver un cookie limité à l'hôte.
+        domain: config.cookieDomain,
+        path: '/',
         httpOnly: true,
         secure: config.cookieSecure,
         sameSite: 'lax',
         // Aligné sur cas.ticket.tgt.primary.max-time-to-live-in-seconds côté
-        // CAS (8h) : la session BFF ne doit pas survivre au TGT qu'elle représente.
+        // CAS (8h) : maxAge définit également l'attribut Expires à l'émission du cookie.
+        // La session BFF ne doit pas survivre au TGT qu'elle représente.
         maxAge: 8 * 60 * 60 * 1000,
       },
     }),
@@ -310,7 +246,7 @@ function createApp(config) {
   /**
    * Valide le ticket CAS côté serveur (jamais exposé au navigateur) et ouvre la session BFF.
    * Corps attendu : `{ ticket, service }` ; réponses : 200 `{ username, role }`, 400 (champ manquant),
-   * 401 (ticket invalide), 403 (agent dans aucun groupe habilité), 502 (CAS injoignable).
+   * 401 (ticket invalide), 403 (utilisateur dans aucun groupe habilité), 502 (CAS injoignable).
    * La limitation de débit précède `express.json()` : une requête refusée n'est même pas analysée.
    */
   app.post(`${config.prefixUrl}/bff/session`, rateLimit(createRateLimiter(config.loginRateLimit ?? 20), `${config.prefixUrl}/bff/session`), express.json(), async (req, res) => {
@@ -331,15 +267,15 @@ function createApp(config) {
       }
 
       // Profil déduit des groupes AD libérés par CAS. Sans groupe configuré (développement
-      // seulement : la production exige ROLE_ADMIN_GROUPS), tout agent authentifié est administrateur.
+      // seulement : la production exige ROLE_ADMIN_GROUPS), tout utilisateur authentifié est administrateur.
       const groupes = { adminGroups: config.adminGroups ?? [], consultationGroups: config.consultationGroups ?? [] };
       const habilitationsActives = groupes.adminGroups.length > 0 || groupes.consultationGroups.length > 0;
       const groupesRecus = habilitationsActives ? extractAttributeValues(casText, config.roleAttribute || 'memberOf') : [];
       const role = habilitationsActives ? resolveRole(groupesRecus, groupes) : ADMIN;
       if (!role) {
         // Seul le NOMBRE de groupes est journalisé (0 = attribut non lu ou non libéré par CAS ; >0 = noms à comparer).
-        logger.warn(`[bff] Agent authentifié mais habilité à aucun profil : ${username} (${groupesRecus.length} groupe(s) reçu(s))`);
-        return res.status(403).json({ error: 'agent non habilité' });
+        logger.warn(`[bff] utilisateur authentifié mais habilité à aucun profil : ${username} (${groupesRecus.length} groupe(s) reçu(s))`);
+        return res.status(403).json({ error: 'utilisateur non habilité' });
       }
 
       req.session.username = username;
@@ -351,7 +287,7 @@ function createApp(config) {
     }
   });
 
-  // Permet à Angular de retrouver l'agent et son profil après un rechargement de page.
+  // Permet à Angular de retrouver l'utilisateur et son profil après un rechargement de page.
   app.get(`${config.prefixUrl}/bff/session`, requireSession, (req, res) =>
     res.json({ username: req.session.username, role: req.session.role }),
   );
@@ -368,67 +304,19 @@ function createApp(config) {
     });
   });
 
-  // Journal d'activité réservé au profil administrateur (403 pour la consultation).
+  // Journal d'activité : lisible par les deux profils (administrateur et consultation), une session suffit.
+  // Le champ `detail` (clé d'appareil, etc.) n'est jamais renvoyé au navigateur.
   app.get(`${config.prefixUrl}/bff/audit-log`, requireSession, (req, res) =>
     res.json({ entries: audit.entries().map(({ detail, ...entry }) => entry) }),
   );
 
-  // En-tête calculé une fois ; il ne quitte jamais le serveur (ajouté uniquement aux appels vers les API Actuator).
-  const basicAuth = `Basic ${Buffer.from(`${config.actuatorUsername}:${config.actuatorPassword}`).toString('base64')}`;
+  // Module CAS : relais /api vers les API Actuator (comptes TOTP, appareils de confiance, sessions SSO).
+  mountCasModule(app, { config, audit, requireSession });
 
-  /**
-   * Relais vers les API Actuator du serveur CAS : l'appli n'utilise que la lecture (GET) et la
-   * suppression (DELETE) - tout autre verbe (ex. POST /gauthCredentialRepository/import)
-   * est refusé plutôt que relayé. Les réponses sont de petits documents JSON, on
-   * les lit en entier pour pouvoir journaliser et retirer les champs sensibles.
-   *
-   * Chaîne : limitation de débit, session obligatoire, refus de DELETE hors profil administrateur,
-   * préparation de l'audit, puis relais. Le contrôle du profil précède le relais : une suppression
-   * refusée ne part jamais vers CAS et n'est pas journalisée.
-   */
-  app.use('/api', rateLimit(createRateLimiter(config.apiRateLimit ?? 300), '/api'), requireSession, async (req, res, next) => {
-    // Le profil consultation lit seulement : toute suppression exige le profil administrateur.
-    if (req.method === 'DELETE' && req.session.role !== ADMIN) {
-      return res.status(403).json({ error: 'droits insuffisants' });
-    }
-    return next();
-  }, prepareApiDeleteAudit, async (req, res) => {
-    if (req.method !== 'GET' && req.method !== 'DELETE') {
-      return res.status(405).set('Allow', 'GET, DELETE').json({ error: 'méthode non autorisée' });
-    }
-
-    let upstream;
-    try {
-      // `redirect: 'manual'` : une redirection des API Actuator n'est pas suivie (les identifiants Basic
-      // ne doivent pas être renvoyés vers une autre adresse). Délai de 15 s pour ne pas bloquer la requête.
-      upstream = await fetch(`${config.casActuatorBaseUrl}${req.url}`, {
-        method: req.method,
-        headers: { Authorization: basicAuth, Accept: req.headers.accept || 'application/json' },
-        redirect: 'manual',
-        signal: AbortSignal.timeout(15_000),
-      });
-    } catch (err) {
-      logger.error("[bff] Actuator CAS injoignable", err);
-      return res.status(502).json({ error: 'CAS injoignable' });
-    }
-
-    let body = Buffer.from(await upstream.arrayBuffer());
-    const contentType = upstream.headers.get('content-type') || 'application/json';
-
-    // Journalisation seulement après un succès (2xx) de l'API Actuator : voir prepareApiDeleteAudit.
-    if (req._pendingAudit && upstream.status >= 200 && upstream.status < 300) {
-      const { actor, action, target, target_display, detail } = req._pendingAudit;
-      audit.record(actor, action, target, target_display, detail);
-    }
-    if (isTotpRead(req) && contentType.includes('json')) {
-      try {
-        body = Buffer.from(JSON.stringify(stripSensitiveTotpFields(JSON.parse(body.toString('utf8')))));
-      } catch {
-        // Corps non JSON (erreur CAS en HTML par ex.) : transmis tel quel.
-      }
-    }
-    return res.status(upstream.status).type(contentType).send(body);
-  });
+  // Module privacyIDEA (lecture seule) : monté seulement s'il est déployé (MIAM_MODULES=cas,privacyidea).
+  if (config.modules?.includes('privacyidea')) {
+    mountPrivacyideaModule(app, { config, audit, requireSession });
+  }
 
   // Fallback SPA Angular (/users/xxx, /deconnexion...) : renvoie index.html
   // pour toute route non reconnue. `app.use` sans motif : Express 5 n'accepte

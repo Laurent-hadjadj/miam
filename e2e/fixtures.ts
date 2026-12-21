@@ -71,7 +71,7 @@ export const casUrlPattern =
 /** Compte TOTP tel que renvoyé par `gauthCredentialRepository` (champs utilisés par l'application). */
 export interface TotpAccountFixture {
   id: number;
-  /** Identifiant de l'agent (clé de suppression : `DELETE /api/gauthCredentialRepository/<username>`). */
+  /** Identifiant de l'utilisateur (clé de suppression : `DELETE /api/gauthCredentialRepository/<username>`). */
   username: string;
   /** Nom de l'appareil d'enrôlement affiché dans la liste. */
   name: string;
@@ -83,7 +83,7 @@ export interface TotpAccountFixture {
 /** Appareil de confiance tel que renvoyé par `multifactorTrustedDevices`. */
 export interface TrustedDeviceFixture {
   id: number;
-  /** Identifiant de l'agent propriétaire : rattache l'appareil à un compte TOTP. */
+  /** Identifiant de l'utilisateur propriétaire : rattache l'appareil à un compte TOTP. */
   principal: string;
   deviceFingerprint: string;
   recordDate: string;
@@ -98,7 +98,7 @@ export interface TrustedDeviceFixture {
  * Fabrique un compte TOTP valide ; les champs non précisés reçoivent des valeurs plausibles.
  * L'`id` est aléatoire : ne pas s'appuyer dessus dans une assertion.
  *
- * @param username identifiant de l'agent.
+ * @param username identifiant de l'utilisateur.
  * @param overrides champs à imposer (ex. `{ name: 'Portable Alice' }` pour tester un filtre).
  */
 export function makeAccount(username: string, overrides: Partial<TotpAccountFixture> = {}): TotpAccountFixture {
@@ -113,10 +113,10 @@ export function makeAccount(username: string, overrides: Partial<TotpAccountFixt
 }
 
 /**
- * Fabrique un appareil de confiance valide pour l'agent `principal`.
+ * Fabrique un appareil de confiance valide pour l'utilisateur `principal`.
  * `id` et `deviceFingerprint` sont aléatoires ; `recordKey` suit le format réel de CAS.
  *
- * @param principal identifiant de l'agent propriétaire.
+ * @param principal identifiant de l'utilisateur propriétaire.
  * @param overrides champs à imposer (ex. `{ expirationDate }` pour tester le format de date).
  */
 export function makeDevice(principal: string, overrides: Partial<TrustedDeviceFixture> = {}): TrustedDeviceFixture {
@@ -134,7 +134,7 @@ export function makeDevice(principal: string, overrides: Partial<TrustedDeviceFi
 
 /** Session SSO (TGT) telle que renvoyée par `ssoSessions` ; les noms de champs sont ceux de CAS (snake_case). */
 export interface SsoSessionFixture {
-  /** Agent connecté : sa présence ici allume la pastille « session active » dans la liste. */
+  /** utilisateur connecté : sa présence ici allume la pastille « session active » dans la liste. */
   authenticated_principal: string;
   authentication_date_formatted: string;
   number_of_uses: number;
@@ -147,10 +147,10 @@ export interface SsoSessionFixture {
 }
 
 /**
- * Fabrique une session SSO active pour l'agent `principal`. Le TGT est aléatoire : deux sessions
+ * Fabrique une session SSO active pour l'utilisateur `principal`. Le TGT est aléatoire : deux sessions
  * fabriquées se distinguent.
  *
- * @param principal identifiant de l'agent connecté.
+ * @param principal identifiant de l'utilisateur connecté.
  * @param overrides champs à imposer.
  */
 export function makeSession(principal: string, overrides: Partial<SsoSessionFixture> = {}): SsoSessionFixture {
@@ -169,14 +169,14 @@ export function makeSession(principal: string, overrides: Partial<SsoSessionFixt
 }
 
 /**
- * Ouvre une session applicative AVANT tout script de la page : l'agent est considéré connecté sans passer
+ * Ouvre une session applicative AVANT tout script de la page : l'utilisateur est considéré connecté sans passer
  * par CAS, et `casAuthGuard` laisse entrer.
  *
  * Ne simule QUE le côté navigateur (le miroir en `sessionStorage`). Les appels `/api` qui suivent restent à
  * simuler avec {@link mockActuator}, sinon ils partent en vrai réseau.
  *
  * @param page page Playwright, avant `page.goto`.
- * @param username agent connecté. Utiliser `sophie.petite-coeur` : un compte réel ne doit jamais figurer ici
+ * @param username utilisateur connecté. Utiliser `sophie.petite-coeur` : un compte réel ne doit jamais figurer ici
  *   (donnée personnelle).
  * @param role `admin` (suppression, révocation, journal) ou `consultation` (lecture seule) ; le profil réel
  *   est décidé par le module BFF d'après les groupes AD, l'interface ne fait que le refléter.
@@ -200,10 +200,10 @@ export async function withSession(
  *
  * @param page page Playwright, avant `page.goto('/?ticket=…')`.
  * @param result `{ username, role? }` : ticket accepté (profil `admin` par défaut) ; `{ status }` : ticket
- *   refusé avec ce code HTTP (401 : ticket invalide, 403 : agent authentifié mais hors des groupes habilités,
+ *   refusé avec ce code HTTP (401 : ticket invalide, 403 : utilisateur authentifié mais hors des groupes habilités,
  *   502 : CAS injoignable).
  * @example
- * await mockBffSession(page, { status: 403 }); // agent hors des groupes
+ * await mockBffSession(page, { status: 403 }); // utilisateur hors des groupes
  */
 export async function mockBffSession(
   page: Page,
@@ -230,7 +230,7 @@ function jsonRoute(data: unknown) {
 export interface AuditLogEntryFixture {
   /** Date ISO 8601 UTC. */
   timestamp: string;
-  /** Agent qui a agi. */
+  /** utilisateur qui a agi. */
   actor: string;
   action: 'DELETE_TOTP_ACCOUNT' | 'REVOKE_TRUSTED_DEVICE' | 'REVOKE_SSO_SESSION';
   /** Compte qui a subi l'action. */
@@ -243,12 +243,12 @@ export interface AuditLogEntryFixture {
  * Simule les quatre sources que la page de gestion charge à CHAQUE rechargement : comptes TOTP, appareils
  * de confiance, sessions SSO (relais `/api` du module BFF) et journal (`/bff/audit-log`).
  *
- * À appeler pour tout test qui ouvre `/users`, `/users/<agent>` ou `/journal`, même si la spec n'utilise pas
+ * À appeler pour tout test qui ouvre `/users`, `/users/<utilisateur>` ou `/journal`, même si la spec n'utilise pas
  * une des listes : sans mock, la requête partirait en vrai réseau (401 d'un BFF sans session, ou refus de
  * connexion).
  *
  * Seules les LECTURES des listes sont simulées. Les `DELETE` et les appels par utilisateur
- * (`/api/<ressource>/<agent>`) ne le sont pas : la spec les déclare elle-même (et passe la main avec
+ * (`/api/<ressource>/<utilisateur>`) ne le sont pas : la spec les déclare elle-même (et passe la main avec
  * `route.continue()` pour les méthodes qu'elle ne traite pas).
  *
  * @param page page Playwright.
